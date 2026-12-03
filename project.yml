@@ -21,6 +21,17 @@ settings:
     SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     TARGETED_DEVICE_FAMILY: "1"
     SWIFT_EMIT_LOC_STRINGS: NO
+  # Debug stays unsigned so simulator CI does not need a developer account.
+  # Release turns on automatic signing for the device archive. The TestFlight
+  # workflow passes the same settings again, and Xcode creates the cloud-managed
+  # distribution certificate with the App Store Connect API key.
+  configs:
+    Release:
+      CODE_SIGN_STYLE: Automatic
+      DEVELOPMENT_TEAM: MCP59SV9HP
+      CODE_SIGNING_ALLOWED: YES
+      CODE_SIGNING_REQUIRED: YES
+      CODE_SIGN_IDENTITY: "Apple Development"
 packages:
   JieqiCore:
     path: Packages/JieqiCore
