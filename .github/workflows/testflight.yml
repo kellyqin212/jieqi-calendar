@@ -1,9 +1,11 @@
 # Archive Suishi and upload it to TestFlight.
 #
-# Signing is Xcode automatic signing with the App Store Connect API key
-# (-allowProvisioningUpdates and -authenticationKey*). On a runner with an
-# empty keychain, Xcode creates a cloud-managed Apple Distribution certificate
-# and the App Store profiles, then reuses that certificate on later runners.
+# The archive is unsigned. Signing at archive time asks for an iOS App
+# Development profile, and Apple will not create one until the team has a
+# registered device. Export signs for App Store distribution with the API key
+# (-allowProvisioningUpdates and -authenticationKey*). That creates a
+# cloud-managed Apple Distribution certificate and App Store profiles, which
+# do not list devices, and later runners reuse the same certificate.
 # No .p12 is stored in the repo or in Actions secrets.
 #
 # Apple lets only the Account Holder or an Admin create distribution
@@ -155,27 +157,11 @@ jobs:
           echo "Installed the API key."
 
       - name: Archive
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          team="$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')"
-          key_id="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
-          issuer="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
-          case "$team" in
-            [A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) ;;
-            *)
-              echo "APPLE_TEAM_ID must be a 10-character team id." >&2
-              exit 1
-              ;;
-          esac
-          key_path="${HOME}/.appstoreconnect/private_keys/AuthKey_${key_id}.p8"
           echo "Marketing version stays at the project value. CFBundleVersion=${GITHUB_RUN_NUMBER}"
-          # Automatic signing. Apple Development is the identity Xcode stores for
-          # that style. Export uses method app-store-connect, which cloud-signs
-          # for distribution when the keychain has no distribution certificate.
+          # Leave the archive unsigned. Development profiles need a registered
+          # device, and this team has none. Distribution signing happens at export.
           xcodebuild archive \
             -project Suishi.xcodeproj \
             -scheme Suishi \
@@ -183,17 +169,13 @@ jobs:
             -destination "generic/platform=iOS" \
             -archivePath "${RUNNER_TEMP}/Suishi.xcarchive" \
             -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$key_path" \
-            -authenticationKeyID "$key_id" \
-            -authenticationKeyIssuerID "$issuer" \
             -skipMacroValidation \
             -skipPackagePluginValidation \
-            DEVELOPMENT_TEAM="$team" \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGNING_ALLOWED=YES \
-            CODE_SIGNING_REQUIRED=YES \
-            "CODE_SIGN_IDENTITY=Apple Development" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            "CODE_SIGN_IDENTITY=" \
+            DEVELOPMENT_TEAM="" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
 
           app="${RUNNER_TEMP}/Suishi.xcarchive/Products/Applications/Suishi.app"

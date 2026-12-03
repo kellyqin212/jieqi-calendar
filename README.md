@@ -96,7 +96,7 @@ python3 scripts/subset-font.py /path/to/SourceHanSerifCN-Regular.otf
 
 工作流不会在普通推送或拉取请求上跑。合并到默认分支之后，打开 Actions 里的 **TestFlight**，点 **Run workflow**。推送 `v` 开头的标签（例如 `v0.1.0`）也会触发。GitHub 只能手动运行默认分支上已经存在的工作流，合并之前点不了。同一次运行再点 Re-run 会用同一个构建号，Apple 会拒收重复的包；要再传一次，重新 Run workflow，让 `github.run_number` 往上走。
 
-签名不把证书放进仓库。运行器每次都是空钥匙串。Xcode 用 App Store Connect API 密钥，加上 `-allowProvisioningUpdates`，向 Apple 申请云端托管的 Apple Distribution 证书，以及 `app.suishi.calendar` 和 `app.suishi.calendar.widget` 的 App Store 描述文件。证书留在 Apple 那边，下一台运行器还会用同一张。密钥写到 `~/.appstoreconnect/private_keys/`，步骤结束就删，不写进日志。上传用 `xcrun altool --upload-app`。工作流上传完就结束，不等 Apple 处理完构建。
+签名不把证书放进仓库。运行器每次都是空钥匙串。归档本身不签名：那一步如果走自动签名，Xcode 会向 Apple 要开发描述文件，而开发描述文件必须先登记至少一台设备。这个账户还没有登记设备。导出 ipa 时才签名，方式是 `app-store-connect`，Xcode 用 API 密钥和 `-allowProvisioningUpdates` 申请云端托管的 Apple Distribution 证书，以及两个 App Store 描述文件。这种描述文件不含设备列表。证书留在 Apple 那边，下一台运行器还会用同一张。密钥写到 `~/.appstoreconnect/private_keys/`，步骤结束就删，不写进日志。上传用 `xcrun altool --upload-app`。工作流上传完就结束，不等 Apple 处理完构建。
 
 **API 密钥的角色必须是 Admin。** 创建分发证书和分发描述文件，Apple 只允许 Account Holder 或 Admin。App Manager 可以上传已经签好的包，不能创建这些签名材料。fastlane 的 `cert` 和 `sigh` 也要 Admin，而且 `cert` 的私钥下不回来：每台新运行器都会再申请一张分发证书，直到账户达到张数上限。所以这里不用 fastlane。
 
