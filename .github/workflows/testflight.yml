@@ -1,0 +1,307 @@
+# Archive Suishi and upload it to TestFlight.
+#
+# Signing is Xcode automatic signing with the App Store Connect API key
+# (-allowProvisioningUpdates and -authenticationKey*). On a runner with an
+# empty keychain, Xcode creates a cloud-managed Apple Distribution certificate
+# and the App Store profiles, then reuses that certificate on later runners.
+# No .p12 is stored in the repo or in Actions secrets.
+#
+# Apple lets only the Account Holder or an Admin create distribution
+# certificates and distribution profiles. An App Manager key can upload a
+# build, and it cannot create those signing assets. fastlane cert/sigh needs
+# the same Admin role, and cert cannot download the private key again, so a
+# fresh runner would mint another distribution certificate until the account
+# hits Apple's limit. This workflow does not use fastlane.
+
+name: TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    name: Archive and upload
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check signing secrets
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${ASC_ISSUER_ID}" ]; then
+            echo "Missing Actions secret: ASC_ISSUER_ID" >&2
+            missing=1
+          fi
+          if [ -z "${ASC_KEY_ID}" ]; then
+            echo "Missing Actions secret: ASC_KEY_ID" >&2
+            missing=1
+          fi
+          if [ -z "${ASC_KEY_P8}" ]; then
+            echo "Missing Actions secret: ASC_KEY_P8" >&2
+            missing=1
+          fi
+          if [ -z "${APPLE_TEAM_ID}" ]; then
+            echo "Missing Actions secret: APPLE_TEAM_ID" >&2
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          echo "Signing secrets are present."
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          # App Store Connect has required the iOS 26 SDK since 2026-04-28.
+          # Pick the newest installed Xcode 26 release and skip betas.
+          selected="$(python3 -c '
+          import os, re, sys
+          root = "/Applications"
+          chosen = None
+          best = None
+          for name in os.listdir(root):
+              if re.search(r"beta|rc", name, re.I):
+                  continue
+              match = re.fullmatch(r"Xcode_(\d+(?:\.\d+)*)\.app", name)
+              if not match:
+                  continue
+              parts = tuple(int(piece) for piece in match.group(1).split("."))
+              if parts[0] != 26:
+                  continue
+              if best is None or parts > best:
+                  best = parts
+                  chosen = os.path.join(root, name)
+          if chosen:
+              sys.stdout.write(chosen)
+          ')"
+          if [ -z "$selected" ] && [ -d /Applications/Xcode.app ]; then
+            selected="/Applications/Xcode.app"
+          fi
+          if [ -z "$selected" ]; then
+            echo "No Xcode 26 installation found." >&2
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
+          selected="$(python3 -c 'import os,sys; sys.stdout.write(os.path.realpath(sys.argv[1]))' "$selected")"
+          sudo xcode-select -s "$selected"
+          echo "Selected ${selected}"
+          xcodebuild -version
+          version="$(xcodebuild -version | awk 'NR==1 { print $2 }')"
+          major="${version%%.*}"
+          if [ "$major" -lt 26 ]; then
+            echo "Xcode ${version} is too old to upload. Xcode 26 or later is required." >&2
+            exit 1
+          fi
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Install the App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          python3 -c '
+          import os, sys
+          key_id = os.environ["ASC_KEY_ID"].strip()
+          if len(key_id) != 10 or not key_id.isalnum():
+              sys.stderr.write("ASC_KEY_ID is not a 10-character key id.\n")
+              sys.exit(1)
+          raw = os.environ.get("ASC_KEY_P8", "").replace("\r\n", "\n").replace("\r", "\n").lstrip("\ufeff")
+          if "\n" not in raw and "\\n" in raw:
+              raw = raw.replace("\\n", "\n")
+          raw = raw.strip() + "\n"
+          if "BEGIN PRIVATE KEY" not in raw or "END PRIVATE KEY" not in raw:
+              sys.stderr.write("ASC_KEY_P8 is not a PEM private key.\n")
+              sys.exit(1)
+          directory = os.path.expanduser("~/.appstoreconnect/private_keys")
+          os.makedirs(directory, 0o700)
+          os.chmod(directory, 0o700)
+          path = os.path.join(directory, "AuthKey_%s.p8" % key_id)
+          fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+          with os.fdopen(fd, "w", encoding="utf-8") as handle:
+              handle.write(raw)
+          os.chmod(path, 0o600)
+          '
+          echo "Installed the API key."
+
+      - name: Archive
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          team="$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')"
+          key_id="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          issuer="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+          case "$team" in
+            [A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) ;;
+            *)
+              echo "APPLE_TEAM_ID must be a 10-character team id." >&2
+              exit 1
+              ;;
+          esac
+          key_path="${HOME}/.appstoreconnect/private_keys/AuthKey_${key_id}.p8"
+          echo "Marketing version stays at the project value. CFBundleVersion=${GITHUB_RUN_NUMBER}"
+          # Automatic signing. Apple Development is the identity Xcode stores for
+          # that style. Export uses method app-store-connect, which cloud-signs
+          # for distribution when the keychain has no distribution certificate.
+          xcodebuild archive \
+            -project Suishi.xcodeproj \
+            -scheme Suishi \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "${RUNNER_TEMP}/Suishi.xcarchive" \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key_path" \
+            -authenticationKeyID "$key_id" \
+            -authenticationKeyIssuerID "$issuer" \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            DEVELOPMENT_TEAM="$team" \
+            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=YES \
+            "CODE_SIGN_IDENTITY=Apple Development" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+
+          app="${RUNNER_TEMP}/Suishi.xcarchive/Products/Applications/Suishi.app"
+          widget="${app}/PlugIns/SuishiWidget.appex"
+          if [ ! -d "$widget" ]; then
+            echo "SuishiWidget.appex is missing from the archive." >&2
+            exit 1
+          fi
+          short="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "${RUNNER_TEMP}/Suishi.xcarchive/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "${RUNNER_TEMP}/Suishi.xcarchive/Info.plist")"
+          widget_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${widget}/Info.plist")"
+          encryption="$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "${app}/Info.plist")"
+          echo "Archived ${short} (${build}); widget build ${widget_build}; export compliance ${encryption}"
+          if [ "$build" != "$GITHUB_RUN_NUMBER" ] || [ "$widget_build" != "$GITHUB_RUN_NUMBER" ]; then
+            echo "CFBundleVersion does not match github.run_number." >&2
+            exit 1
+          fi
+          if [ "$encryption" != "false" ]; then
+            echo "ITSAppUsesNonExemptEncryption must be false so TestFlight does not wait on export compliance." >&2
+            exit 1
+          fi
+
+      - name: Export the ipa
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          team="$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')"
+          key_id="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          issuer="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+          case "$team" in
+            [A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]) ;;
+            *)
+              echo "APPLE_TEAM_ID must be a 10-character team id." >&2
+              exit 1
+              ;;
+          esac
+          plist="${RUNNER_TEMP}/ExportOptions.plist"
+          cat > "$plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+          	<key>method</key>
+          	<string>app-store-connect</string>
+          	<key>destination</key>
+          	<string>export</string>
+          	<key>signingStyle</key>
+          	<string>automatic</string>
+          	<key>teamID</key>
+          	<string>${team}</string>
+          	<key>uploadSymbols</key>
+          	<true/>
+          	<key>manageAppVersionAndBuildNumber</key>
+          	<false/>
+          </dict>
+          </plist>
+          EOF
+          key_path="${HOME}/.appstoreconnect/private_keys/AuthKey_${key_id}.p8"
+          xcodebuild -exportArchive \
+            -archivePath "${RUNNER_TEMP}/Suishi.xcarchive" \
+            -exportPath "${RUNNER_TEMP}/export" \
+            -exportOptionsPlist "$plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key_path" \
+            -authenticationKeyID "$key_id" \
+            -authenticationKeyIssuerID "$issuer"
+          ipa=""
+          for candidate in "${RUNNER_TEMP}/export"/*.ipa; do
+            if [ -f "$candidate" ]; then
+              ipa="$candidate"
+              break
+            fi
+          done
+          if [ -z "$ipa" ]; then
+            echo "Export did not produce an ipa." >&2
+            exit 1
+          fi
+          echo "Exported $(basename "$ipa")"
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          key_id="$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]')"
+          issuer="$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]')"
+          ipa=""
+          for candidate in "${RUNNER_TEMP}/export"/*.ipa; do
+            if [ -f "$candidate" ]; then
+              ipa="$candidate"
+              break
+            fi
+          done
+          if [ -z "$ipa" ]; then
+            echo "No ipa to upload." >&2
+            exit 1
+          fi
+          xcrun altool --upload-app \
+            --file "$ipa" \
+            --type ios \
+            --apiKey "$key_id" \
+            --apiIssuer "$issuer"
+          echo "Upload finished. App Store Connect still has to process the build before it appears in TestFlight."
+
+      - name: Remove the API key
+        if: always()
+        run: rm -rf "${HOME}/.appstoreconnect/private_keys"

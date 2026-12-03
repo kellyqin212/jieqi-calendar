@@ -27,7 +27,7 @@
 
 今日、节气详情、月历、关于和小组件把日期固定在 2026 年 6 月 21 日（夏至）。节日那张固定在 2026 年 2 月 17 日（春节）。看到的都不是运行当天。
 
-模拟器编译不签名，现在不需要 Apple 开发者账号。
+模拟器编译不签名，不需要在这台流水线里放证书。要装到真机，用文末的 **TestFlight** 工作流。
 
 ## 本地生成工程
 
@@ -90,10 +90,20 @@ python3 scripts/subset-font.py /path/to/SourceHanSerifCN-Regular.otf
 
 还没有：法定假日和调休、通知、大号月历小组件、第二套插画、真正的 App Store 商品。购买按钮在模拟器里读得到本地配置时才能点；点了也不会换上第二套图，因为那套图还没画。
 
-## 买了每年 99 美元的 Apple Developer Program 之后
+## 上传到 TestFlight
 
-现在这条流水线只做模拟器编译和测试，不签名。加入付费开发者计划、并且要 TestFlight 或上架时，再改这几处。会费之外不要把证书写进仓库。
+`.github/workflows/testflight.yml` 在 macOS 运行器上用 Xcode 26 归档，自动签名后把 ipa 交给 TestFlight。营销版本沿用 `project.yml` 里的 `MARKETING_VERSION`（现在是 0.1.0）。构建号用这次运行的 `github.run_number`，应用和小组件相同。`App/Info.plist` 里的 `ITSAppUsesNonExemptEncryption` 已经是 `false`，构建不会停在出口合规问卷上。
 
-1. **签名。** 把开发者团队 ID、证书（`.p12`）和描述文件放进仓库的 Actions Secrets。流水线里把 `CODE_SIGNING_ALLOWED=NO` 换成正式签名，归档时指定这个团队。公开仓库的 macOS 运行器仍然免费；密钥只能走 Secrets，不能出现在日志或源码里。
-2. **上传 TestFlight。** 在 App Store Connect 生成 API 密钥（Issuer ID、Key ID、`.p8`），同样放进 Secrets。可以用 `xcodebuild archive` 打出 ipa，再用 `xcrun altool` 或 App Store Connect API 上传；也可以用 fastlane 的 `pilot`。两条路都能跑在现在的 macOS 运行器上，不必另租云 Mac。
-3. **内购。** 在 App Store Connect 创建非消耗型商品，产品 ID 用 `app.suishi.theme.premium`，价格 25 元人民币。`Config/Configuration.storekit` 继续只给模拟器测试，代替不了正式商品。免费下载和农历、节气查阅保持不变，付费只解锁第二套插画和进阶小组件。
+工作流不会在普通推送或拉取请求上跑。合并到默认分支之后，打开 Actions 里的 **TestFlight**，点 **Run workflow**。推送 `v` 开头的标签（例如 `v0.1.0`）也会触发。GitHub 只能手动运行默认分支上已经存在的工作流，合并之前点不了。同一次运行再点 Re-run 会用同一个构建号，Apple 会拒收重复的包；要再传一次，重新 Run workflow，让 `github.run_number` 往上走。
+
+签名不把证书放进仓库。运行器每次都是空钥匙串。Xcode 用 App Store Connect API 密钥，加上 `-allowProvisioningUpdates`，向 Apple 申请云端托管的 Apple Distribution 证书，以及 `app.suishi.calendar` 和 `app.suishi.calendar.widget` 的 App Store 描述文件。证书留在 Apple 那边，下一台运行器还会用同一张。密钥写到 `~/.appstoreconnect/private_keys/`，步骤结束就删，不写进日志。上传用 `xcrun altool --upload-app`。工作流上传完就结束，不等 Apple 处理完构建。
+
+**API 密钥的角色必须是 Admin。** 创建分发证书和分发描述文件，Apple 只允许 Account Holder 或 Admin。App Manager 可以上传已经签好的包，不能创建这些签名材料。fastlane 的 `cert` 和 `sigh` 也要 Admin，而且 `cert` 的私钥下不回来：每台新运行器都会再申请一张分发证书，直到账户达到张数上限。所以这里不用 fastlane。
+
+账户持有人要做的是：
+
+1. 在 App Store Connect 的「用户和访问」→「集成」→ App Store Connect API 里新建一把**团队密钥**，角色选 **Admin**。已有密钥的角色改不了，只能新建。Issuer ID 不变。
+2. 下载新的 `.p8`（只能下载一次）。把 Actions 机密 `ASC_KEY_ID` 和 `ASC_KEY_P8` 换成这把新密钥。`ASC_ISSUER_ID` 和 `APPLE_TEAM_ID`（`MCP59SV9HP`）不用改。
+3. 接受最新的 Apple Developer Program 许可协议。要卖内购，还要签 Paid Applications Agreement。这两份协议只能由账户持有人接受，API 密钥签不了。
+
+内购商品仍然要在 App Store Connect 里单独建：非消耗型，产品 ID `app.suishi.theme.premium`，价格 25 元人民币。`Config/Configuration.storekit` 只给模拟器测试。免费下载和农历、节气查阅保持不变，付费只解锁第二套插画和进阶小组件。
