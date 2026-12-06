@@ -3,12 +3,36 @@ import JieqiCore
 
 struct HomeView: View {
     @Environment(\.almanacNow) private var now
-    @State private var showDetail = false
 
-    private var day: DayDetail { Almanac.day(on: now) }
+    var body: some View {
+        DayPageView(day: Almanac.day(on: now))
+    }
+}
+
+/// 今日页，以及从月历点开的某一天。从月历进来时带返回。
+struct DayPageView: View {
+    let day: DayDetail
+    var onBack: (() -> Void)? = nil
+
+    @State private var showDetail = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
+            if let onBack {
+                Button(action: onBack) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text("月历")
+                        Spacer(minLength: 0)
+                    }
+                    .font(.system(size: 17))
+                    .foregroundStyle(Theme.cinnabar)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("返回月历")
+            }
             Text("素历")
                 .font(.custom(Theme.serif, size: 18))
             if IllustrationStore.hasDedicatedImage(day.illustrationPinyin) {
@@ -65,6 +89,7 @@ struct HomeView: View {
         .padding(.top, 8)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
         .background {
             GeometryReader { geo in
                 let width = geo.size.width

@@ -158,6 +158,21 @@ final class AlmanacTests: XCTestCase {
         XCTAssertEqual(day.daysUntilNextTerm, 7)
     }
 
+    func testAnyMonthDayReopensAsTheSameDetail() {
+        for (year, month) in [(2026, 2), (2026, 6), (2025, 7)] {
+            let page = Almanac.month(year: year, month: month)
+            XCTAssertFalse(page.days.isEmpty)
+            for shown in page.days {
+                let reopened = Almanac.day(
+                    year: shown.date.year,
+                    month: shown.date.month,
+                    day: shown.date.day
+                )
+                XCTAssertEqual(reopened, shown)
+            }
+        }
+    }
+
     func testJune2026MonthStartsOnMondayAndMarksTerms() {
         let page = Almanac.month(year: 2026, month: 6)
         XCTAssertEqual(page.leadingBlanks, 0)
