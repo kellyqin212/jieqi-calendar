@@ -7,10 +7,10 @@ struct SmallWidgetFace: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(snapshot.yearLine)
+            Text(verbatim: snapshot.yearLine)
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.secondary(scheme))
-            Text(snapshot.dateLine)
+            Text(verbatim: snapshot.dateLine)
                 .font(.custom(Theme.serif, size: 22))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -48,11 +48,11 @@ struct MediumWidgetFace: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(snapshot.dateLine)
+                Text(verbatim: snapshot.dateLine)
                     .font(.custom(Theme.serif, size: 26))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text("\(snapshot.yearLine)  \(snapshot.weekdayLine)")
+                Text(verbatim: "\(snapshot.yearLine)  \(snapshot.weekdayLine)")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondary(scheme))
                 Text(snapshot.lunarLine)
@@ -61,6 +61,8 @@ struct MediumWidgetFace: View {
                 Text(snapshot.ganZhiLine)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondary(scheme))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 Text(snapshot.primaryLabel)
                     .font(.system(size: 11))

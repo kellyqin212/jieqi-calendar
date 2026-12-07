@@ -40,6 +40,10 @@ public struct DayDetail: Equatable {
     public let lunarMonthText: String
     public let lunarDayText: String
     public let ganZhiYear: String
+    /// 月柱。以十二节的公历日为界（立春、惊蛰、清明……），不按交节时辰拆开。
+    public let ganZhiMonth: String
+    /// 日柱。按正午的干支日序，不按晚子时提前换日。
+    public let ganZhiDay: String
     public let shengXiao: String
     public let isLeapMonth: Bool
     /// 公历这一天正好是节气日时有值。按北京时间的日期，不按交节时辰拆成上下午。
@@ -51,9 +55,11 @@ public struct DayDetail: Equatable {
     public let festivals: [Festival]
 
     public var lunarLine: String { "\(lunarMonthText)月\(lunarDayText)" }
+    /// 今日页和小组件上的整行农历。月历小格不用这行。
+    public var lunarDateLine: String { "农历\(lunarLine)" }
     public var gregorianText: String { date.text }
     public var weekdayLabel: String { "星期\(weekdayText)" }
-    public var ganZhiLine: String { "\(ganZhiYear)年 · \(shengXiao)" }
+    public var ganZhiLine: String { "\(ganZhiYear)年 \(ganZhiMonth)月 \(ganZhiDay)日 · \(shengXiao)" }
     public var termTimeLine: String {
         "交节 \(currentTerm.date.shortText) \(currentTerm.timeText) 北京时间"
     }
@@ -158,6 +164,8 @@ public enum Almanac {
             lunarMonthText: lunar.monthInChinese,
             lunarDayText: lunar.dayInChinese,
             ganZhiYear: lunar.yearInGanZhi,
+            ganZhiMonth: lunar.monthInGanZhi,
+            ganZhiDay: lunar.dayInGanZhi,
             shengXiao: lunar.yearShengXiao,
             isLeapMonth: lunar.month < 0,
             todayTerm: todayTerm,
@@ -165,6 +173,23 @@ public enum Almanac {
             nextTerm: next,
             daysUntilNextTerm: days,
             festivals: festivals(on: lunar)
+        )
+    }
+
+    /// 按北京时间的公历日加减。给左右滑动换日用。
+    public static func adding(days: Int, to date: CivilDate) -> CivilDate {
+        guard let shifted = gregorian.date(
+            byAdding: .day,
+            value: days,
+            to: self.date(year: date.year, month: date.month, day: date.day)
+        ) else {
+            return date
+        }
+        let parts = gregorian.dateComponents([.year, .month, .day], from: shifted)
+        return CivilDate(
+            year: parts.year ?? date.year,
+            month: parts.month ?? date.month,
+            day: parts.day ?? date.day
         )
     }
 
@@ -209,7 +234,7 @@ public enum Almanac {
             yearLine: "\(day.date.year)",
             dateLine: day.date.shortText,
             weekdayLine: day.weekdayLabel,
-            lunarLine: day.lunarLine,
+            lunarLine: day.lunarDateLine,
             ganZhiLine: day.ganZhiLine,
             primaryLabel: primaryLabel,
             primaryName: primaryName,

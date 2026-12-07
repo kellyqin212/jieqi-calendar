@@ -173,6 +173,69 @@ final class AlmanacTests: XCTestCase {
         }
     }
 
+    func testGanZhiMonthFollowsTheJieAndDayIsTheSexagenaryCount() {
+        let newYearDay = Almanac.day(year: 2000, month: 1, day: 1)
+        XCTAssertEqual(newYearDay.ganZhiDay, "戊午")
+
+        let yearStart = Almanac.day(year: 2026, month: 1, day: 1)
+        XCTAssertEqual(yearStart.ganZhiDay, "乙亥")
+        XCTAssertEqual(yearStart.ganZhiMonth, "戊子")
+        XCTAssertEqual(yearStart.ganZhiYear, "乙巳")
+
+        let beforeXiaoHan = Almanac.day(year: 2026, month: 1, day: 4)
+        let xiaoHan = Almanac.day(year: 2026, month: 1, day: 5)
+        XCTAssertEqual(beforeXiaoHan.ganZhiMonth, "戊子")
+        XCTAssertEqual(xiaoHan.todayTerm?.term, .xiaohan)
+        XCTAssertEqual(xiaoHan.ganZhiMonth, "己丑")
+
+        let beforeLiChun = Almanac.day(year: 2026, month: 2, day: 3)
+        let liChun = Almanac.day(year: 2026, month: 2, day: 4)
+        XCTAssertEqual(beforeLiChun.ganZhiMonth, "己丑")
+        XCTAssertEqual(beforeLiChun.ganZhiDay, "戊申")
+        XCTAssertEqual(liChun.todayTerm?.term, .lichun)
+        XCTAssertEqual(liChun.ganZhiYear, "乙巳")
+        XCTAssertEqual(liChun.ganZhiMonth, "庚寅")
+        XCTAssertEqual(liChun.ganZhiDay, "己酉")
+        XCTAssertEqual(liChun.ganZhiLine, "乙巳年 庚寅月 己酉日 · 蛇")
+        XCTAssertNotEqual(beforeLiChun.ganZhiMonth, liChun.ganZhiMonth)
+
+        let beforeXiaZhi = Almanac.day(year: 2026, month: 6, day: 20)
+        let xiaZhi = Almanac.day(year: 2026, month: 6, day: 21)
+        XCTAssertEqual(beforeXiaZhi.ganZhiMonth, xiaZhi.ganZhiMonth)
+        XCTAssertEqual(xiaZhi.ganZhiMonth, "甲午")
+        XCTAssertEqual(xiaZhi.ganZhiDay, "丙寅")
+        XCTAssertEqual(xiaZhi.ganZhiLine, "丙午年 甲午月 丙寅日 · 马")
+    }
+
+    func testLunarDateLinePrefixesTheFullDateAndNotTheMonthCell() {
+        let day = Almanac.day(year: 2026, month: 6, day: 21)
+        XCTAssertEqual(day.lunarLine, "五月初七")
+        XCTAssertEqual(day.lunarDateLine, "农历五月初七")
+        XCTAssertEqual(day.lunarCellText, "初七")
+        XCTAssertFalse(day.lunarCellText.contains("农历"))
+        XCTAssertFalse(day.gregorianText.contains(","))
+        XCTAssertEqual(day.gregorianText, "2026年6月21日")
+
+        let leap = Almanac.day(year: 2025, month: 7, day: 25)
+        XCTAssertEqual(leap.lunarDateLine, "农历闰六月初一")
+        XCTAssertEqual(leap.lunarCellText, "闰六月")
+    }
+
+    func testAddingDaysUsesTheBeijingCivilCalendar() {
+        XCTAssertEqual(
+            Almanac.adding(days: 1, to: CivilDate(year: 2026, month: 6, day: 30)),
+            CivilDate(year: 2026, month: 7, day: 1)
+        )
+        XCTAssertEqual(
+            Almanac.adding(days: -1, to: CivilDate(year: 2026, month: 3, day: 1)),
+            CivilDate(year: 2026, month: 2, day: 28)
+        )
+        XCTAssertEqual(
+            Almanac.adding(days: 1, to: CivilDate(year: 2026, month: 12, day: 31)),
+            CivilDate(year: 2027, month: 1, day: 1)
+        )
+    }
+
     func testJune2026MonthStartsOnMondayAndMarksTerms() {
         let page = Almanac.month(year: 2026, month: 6)
         XCTAssertEqual(page.leadingBlanks, 0)
@@ -187,7 +250,7 @@ final class AlmanacTests: XCTestCase {
         let onTerm = Almanac.widgetSnapshot(on: Almanac.date(year: 2026, month: 6, day: 21))
         XCTAssertEqual(onTerm.primaryLabel, "今日")
         XCTAssertEqual(onTerm.primaryName, "夏至")
-        XCTAssertEqual(onTerm.lunarLine, "五月初七")
+        XCTAssertEqual(onTerm.lunarLine, "农历五月初七")
         XCTAssertTrue(onTerm.secondaryLine.contains("小暑"))
         XCTAssertEqual(onTerm.illustrationPinyin, "xiazhi")
 
