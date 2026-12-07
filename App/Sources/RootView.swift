@@ -7,7 +7,7 @@ struct RootView: View {
     var body: some View {
         Group {
             switch launch.screenshot {
-            case .home, .festival:
+            case .home, .festival, .dongzhi, .between:
                 HomeView()
             case .term:
                 TermDetailScreen()

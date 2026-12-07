@@ -20,6 +20,8 @@ struct LaunchConfiguration {
         case month
         case about
         case widgets
+        case dongzhi
+        case between
     }
 
     var screenshot: Screen?

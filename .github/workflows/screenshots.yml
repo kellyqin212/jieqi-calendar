@@ -41,4 +41,6 @@ jobs:
             screenshots/month.png
             screenshots/about.png
             screenshots/widgets.png
+            screenshots/dongzhi.png
+            screenshots/between.png
           if-no-files-found: error

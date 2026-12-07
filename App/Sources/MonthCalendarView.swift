@@ -96,7 +96,7 @@ struct MonthCalendarView: View {
             ForEach(["一", "二", "三", "四", "五", "六", "日"], id: \.self) { name in
                 Text(name)
                     .font(.system(size: 12))
-                    .foregroundStyle(name == "日" ? Theme.cinnabar : Theme.secondary(scheme))
+                    .foregroundStyle(name == "日" ? Theme.cinnabar(scheme) : Theme.secondary(scheme))
                     .frame(maxWidth: .infinity)
             }
         }
@@ -123,10 +123,10 @@ struct MonthCalendarView: View {
         return VStack(spacing: 1) {
             Text(verbatim: String(day.date.day))
                 .font(.system(size: 15, weight: isToday ? .semibold : .regular))
-                .foregroundStyle(isToday ? Theme.cinnabar : Theme.ink(scheme))
+                .foregroundStyle(isToday ? Theme.cinnabar(scheme) : Theme.ink(scheme))
             Text(day.markerText ?? " ")
                 .font(.system(size: 9))
-                .foregroundStyle(day.markerIsFestival ? Theme.cinnabar : Theme.ink(scheme))
+                .foregroundStyle(day.markerIsFestival ? Theme.cinnabar(scheme) : Theme.ink(scheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(day.lunarCellText)
@@ -149,7 +149,7 @@ struct MonthCalendarView: View {
                 .foregroundStyle(Theme.ink(scheme))
             Label("节日", systemImage: "circle.fill")
                 .font(.system(size: 12))
-                .foregroundStyle(Theme.cinnabar)
+                .foregroundStyle(Theme.cinnabar(scheme))
             Spacer()
         }
         .padding(.top, 4)

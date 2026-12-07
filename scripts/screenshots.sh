@@ -2,6 +2,7 @@
 # Build the unsigned simulator app and save screenshots.
 # Today, the solar-term detail, the month, about, and the widgets use 2026-06-21 (夏至).
 # The festival screen uses 2026-02-17 (春节).
+# dongzhi.png is 2026-12-22. between.png is 2026-12-25, between 冬至 and 小寒.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -103,8 +104,10 @@ launch_and_shot festival "${ROOT}/screenshots/festival.png" 8 2026-02-17
 launch_and_shot month "${ROOT}/screenshots/month.png" 5 2026-06-21
 launch_and_shot about "${ROOT}/screenshots/about.png" 5 2026-06-21
 launch_and_shot widgets "${ROOT}/screenshots/widgets.png" 5 2026-06-21
+launch_and_shot dongzhi "${ROOT}/screenshots/dongzhi.png" 12 2026-12-22
+launch_and_shot between "${ROOT}/screenshots/between.png" 8 2026-12-25
 
-for name in home term festival month about widgets; do
+for name in home term festival month about widgets dongzhi between; do
   if [ ! -s "${ROOT}/screenshots/${name}.png" ]; then
     echo "Missing screenshots/${name}.png" >&2
     exit 1

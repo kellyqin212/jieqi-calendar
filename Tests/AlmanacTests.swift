@@ -26,9 +26,11 @@ final class AlmanacTests: XCTestCase {
         XCTAssertEqual(day.nextTerm.term, .xiazhi)
         XCTAssertEqual(day.nextTerm.date, CivilDate(year: 2026, month: 6, day: 21))
         XCTAssertEqual(day.daysUntilNextTerm, 1)
+        XCTAssertEqual(day.daysSinceTerm, 15)
         XCTAssertNil(day.featuredFestival)
-        XCTAssertEqual(day.heroTitle, "芒种")
-        XCTAssertEqual(day.illustrationPinyin, "mangzhong")
+        XCTAssertFalse(day.presentsOwnPlate)
+        XCTAssertEqual(day.heroTitle, "芒种后第 15 天 · 距夏至还有 1 天")
+        XCTAssertEqual(day.illustrationPinyin, "")
     }
 
     func testLiChun2026IsStillThePreviousLunarYear() {
@@ -255,10 +257,73 @@ final class AlmanacTests: XCTestCase {
         XCTAssertEqual(onTerm.illustrationPinyin, "xiazhi")
 
         let before = Almanac.widgetSnapshot(on: Almanac.date(year: 2026, month: 6, day: 20))
-        XCTAssertEqual(before.primaryLabel, "下一节气")
-        XCTAssertEqual(before.primaryName, "夏至")
-        XCTAssertEqual(before.illustrationPinyin, "mangzhong")
-        XCTAssertTrue(before.secondaryLine.contains("16:"))
+        XCTAssertEqual(before.primaryLabel, "芒种后")
+        XCTAssertEqual(before.primaryName, "第 15 天")
+        XCTAssertEqual(before.secondaryLine, "距夏至还有 1 天")
+        XCTAssertEqual(before.illustrationPinyin, "")
+    }
+
+    func testIntervalCountsTreatTheTermDayAsZeroAndCrossTheYear() {
+        let dongzhi = Almanac.day(year: 2026, month: 12, day: 22)
+        XCTAssertEqual(dongzhi.todayTerm?.term, .dongzhi)
+        XCTAssertEqual(dongzhi.daysSinceTerm, 0)
+        XCTAssertTrue(dongzhi.presentsOwnPlate)
+        XCTAssertEqual(dongzhi.heroTitle, "冬至")
+        XCTAssertEqual(dongzhi.illustrationPinyin, "dongzhi")
+        XCTAssertEqual(dongzhi.nextTerm.term, .xiaohan)
+        let spanToXiaoHan = dongzhi.daysUntilNextTerm
+        XCTAssertGreaterThan(spanToXiaoHan, 1)
+
+        let dayAfter = Almanac.day(year: 2026, month: 12, day: 23)
+        XCTAssertNil(dayAfter.todayTerm)
+        XCTAssertEqual(dayAfter.currentTerm.term, .dongzhi)
+        XCTAssertEqual(dayAfter.daysSinceTerm, 1)
+        XCTAssertEqual(dayAfter.daysUntilNextTerm, spanToXiaoHan - 1)
+        XCTAssertEqual(dayAfter.intervalLine, "冬至后第 1 天 · 距小寒还有 \(spanToXiaoHan - 1) 天")
+        XCTAssertEqual(dayAfter.illustrationPinyin, "")
+
+        let xiaohanDate = dongzhi.nextTerm.date
+        let xiaohan = Almanac.day(year: xiaohanDate.year, month: xiaohanDate.month, day: xiaohanDate.day)
+        XCTAssertEqual(xiaohan.todayTerm?.term, .xiaohan)
+        XCTAssertEqual(xiaohan.daysSinceTerm, 0)
+        XCTAssertEqual(xiaohan.nextTerm.term, .dahan)
+        let spanToDaHan = xiaohan.daysUntilNextTerm
+
+        let beforeXiaoHanDate = Almanac.adding(days: -1, to: xiaohanDate)
+        let beforeXiaoHan = Almanac.day(
+            year: beforeXiaoHanDate.year,
+            month: beforeXiaoHanDate.month,
+            day: beforeXiaoHanDate.day
+        )
+        XCTAssertEqual(beforeXiaoHan.daysUntilNextTerm, 1)
+        XCTAssertEqual(beforeXiaoHan.currentTerm.term, .dongzhi)
+        XCTAssertEqual(beforeXiaoHan.daysSinceTerm, spanToXiaoHan - 1)
+        XCTAssertEqual(beforeXiaoHan.daysSinceTerm + beforeXiaoHan.daysUntilNextTerm, spanToXiaoHan)
+
+        let thirdDate = Almanac.adding(days: 3, to: xiaohanDate)
+        let third = Almanac.day(year: thirdDate.year, month: thirdDate.month, day: thirdDate.day)
+        XCTAssertEqual(third.daysSinceTerm, 3)
+        XCTAssertEqual(third.daysUntilNextTerm, spanToDaHan - 3)
+        XCTAssertEqual(third.intervalLine, "小寒后第 3 天 · 距大寒还有 \(spanToDaHan - 3) 天")
+        XCTAssertEqual(third.daysSinceTerm + third.daysUntilNextTerm, spanToDaHan)
+
+        let beforeDongZhi = Almanac.day(year: 2026, month: 12, day: 21)
+        XCTAssertEqual(beforeDongZhi.currentTerm.term, .daxue)
+        XCTAssertEqual(beforeDongZhi.daysUntilNextTerm, 1)
+        let daxue = beforeDongZhi.currentTerm.date
+        let thirdAfterDaXue = Almanac.adding(days: 3, to: daxue)
+        let between = Almanac.day(
+            year: thirdAfterDaXue.year,
+            month: thirdAfterDaXue.month,
+            day: thirdAfterDaXue.day
+        )
+        XCTAssertEqual(between.daysSinceTerm, 3)
+        XCTAssertEqual(between.nextTerm.term, .dongzhi)
+        XCTAssertEqual(
+            between.intervalLine,
+            "大雪后第 3 天 · 距冬至还有 \(between.daysUntilNextTerm) 天"
+        )
+        XCTAssertEqual(between.daysSinceTerm + between.daysUntilNextTerm, beforeDongZhi.daysSinceTerm + 1)
     }
 
     func testIllustrationNamesCoverThirtyFiveDropInFiles() {

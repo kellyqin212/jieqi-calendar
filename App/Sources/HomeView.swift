@@ -79,9 +79,76 @@ struct DayPageView: View {
     var onBack: (() -> Void)? = nil
     var onReturnToToday: (() -> Void)? = nil
 
+    @Environment(\.colorScheme) private var scheme
     @State private var showDetail = false
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            textBlock
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+                .background(alignment: .bottom) {
+                    // 整块文字都压在素纸上，渐变只从最后一行下面才透出插画。
+                    Theme.paper(scheme)
+                        .padding(.horizontal, -24)
+                        .padding(.top, -80)
+                        .padding(.bottom, -8)
+                        .overlay(alignment: .bottom) {
+                            LinearGradient(
+                                colors: [Theme.paper(scheme), Theme.paper(scheme).opacity(0)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 72)
+                            .padding(.horizontal, -24)
+                            .offset(y: 72)
+                        }
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Theme.ink(scheme))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .background {
+            GeometryReader { geo in
+                let paper = Theme.paper(scheme)
+                ZStack(alignment: .bottom) {
+                    paper
+                    if !day.illustrationPinyin.isEmpty {
+                        IllustrationImage(pinyin: day.illustrationPinyin)
+                            .frame(width: geo.size.width, height: geo.size.height * 0.58)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .clipped()
+                            .overlay(alignment: .top) {
+                                LinearGradient(
+                                    colors: [paper, paper.opacity(0)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 88)
+                            }
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
+        .sheet(isPresented: $showDetail) {
+            TermDetailSheet(
+                moment: day.presentsOwnPlate ? day.currentTerm : day.nextTerm,
+                festivals: day.presentsOwnPlate ? day.festivals : [],
+                featuredFestival: day.featuredFestival
+            )
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    private var textBlock: some View {
         VStack(alignment: .leading, spacing: 5) {
             if onBack != nil || onReturnToToday != nil {
                 HStack(spacing: 8) {
@@ -92,7 +159,7 @@ struct DayPageView: View {
                                 Text("月历")
                             }
                             .font(.system(size: 17))
-                            .foregroundStyle(Theme.cinnabar)
+                            .foregroundStyle(Theme.cinnabar(scheme))
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
@@ -105,7 +172,7 @@ struct DayPageView: View {
                         Button(action: onReturnToToday) {
                             Text("回到今天")
                                 .font(.system(size: 15))
-                                .foregroundStyle(Theme.cinnabar)
+                                .foregroundStyle(Theme.cinnabar(scheme))
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -119,7 +186,7 @@ struct DayPageView: View {
             if IllustrationStore.hasDedicatedImage(day.illustrationPinyin) {
                 Text(AppCopy.aiMark)
                     .font(.system(size: 11))
-                    .foregroundStyle(Theme.inkSoft)
+                    .foregroundStyle(Theme.secondary(scheme))
             }
             Text(verbatim: day.gregorianText)
                 .font(.custom(Theme.serif, size: 30))
@@ -127,20 +194,30 @@ struct DayPageView: View {
                 .accessibilityIdentifier("day-gregorian")
             Text(day.weekdayLabel)
                 .font(.system(size: 15))
-                .foregroundStyle(Theme.inkSoft)
+                .foregroundStyle(Theme.secondary(scheme))
             Text(day.lunarDateLine)
                 .font(.custom(Theme.serif, size: 22))
                 .padding(.top, 2)
                 .accessibilityIdentifier("day-lunar")
             Text(day.ganZhiLine)
                 .font(.system(size: 14))
-                .foregroundStyle(Theme.inkSoft)
+                .foregroundStyle(Theme.secondary(scheme))
                 .accessibilityIdentifier("day-ganzhi")
 
+            if day.presentsOwnPlate {
+                plateBlock
+            } else {
+                intervalBlock
+            }
+        }
+    }
+
+    private var plateBlock: some View {
+        VStack(alignment: .leading, spacing: 5) {
             if day.featuredFestival != nil {
                 Text("节日")
                     .font(.system(size: 14))
-                    .foregroundStyle(Theme.cinnabar)
+                    .foregroundStyle(Theme.cinnabar(scheme))
                     .padding(.top, 12)
             }
             Button {
@@ -148,7 +225,7 @@ struct DayPageView: View {
             } label: {
                 Text(day.heroTitle)
                     .font(.custom(Theme.serif, size: 72))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(Theme.ink(scheme))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .padding(.top, day.featuredFestival == nil ? 12 : 0)
@@ -156,57 +233,37 @@ struct DayPageView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(day.heroTitle)
 
-            Text(day.termTimeLine)
+            Text(verbatim: day.termTimeLine)
                 .font(.system(size: 14))
-            Text(day.nextTermLine)
+            Text(verbatim: day.untilNextTermLine)
                 .font(.system(size: 14))
-                .foregroundStyle(Theme.inkSoft)
+                .foregroundStyle(Theme.secondary(scheme))
             if day.featuredFestival != nil {
                 Text("节气 \(day.currentTerm.term.name)")
                     .font(.system(size: 14))
-                    .foregroundStyle(Theme.inkSoft)
+                    .foregroundStyle(Theme.secondary(scheme))
             }
-            Spacer(minLength: 0)
         }
-        .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 24)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .background {
-            GeometryReader { geo in
-                let width = geo.size.width
-                let height = geo.size.height
-                ZStack(alignment: .top) {
-                    Theme.paperLight
-                    IllustrationImage(pinyin: day.illustrationPinyin)
-                        .frame(width: width, height: height * 0.78)
-                        .frame(width: width, height: height, alignment: .bottom)
-                        .clipped()
-                    LinearGradient(
-                        stops: [
-                            .init(color: Theme.paperLight, location: 0),
-                            .init(color: Theme.paperLight.opacity(0.94), location: 0.62),
-                            .init(color: Theme.paperLight.opacity(0), location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(width: width, height: height * 0.46)
-                }
-                .frame(width: width, height: height)
+    }
+
+    private var intervalBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: day.sinceTermLine)
+                .font(.custom(Theme.serif, size: 32))
+                .foregroundStyle(Theme.ink(scheme))
+                .padding(.top, 16)
+                .accessibilityIdentifier("since-term")
+            Button {
+                showDetail = true
+            } label: {
+                Text(verbatim: day.untilNextTermLine)
+                    .font(.custom(Theme.serif, size: 22))
+                    .foregroundStyle(Theme.cinnabar(scheme))
+                    .multilineTextAlignment(.leading)
             }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        }
-        .sheet(isPresented: $showDetail) {
-            TermDetailSheet(
-                moment: day.currentTerm,
-                festivals: day.festivals,
-                featuredFestival: day.featuredFestival
-            )
-            .presentationDetents([.medium, .large])
+            .buttonStyle(.plain)
+            .accessibilityLabel(day.intervalLine)
+            .accessibilityIdentifier("until-next-term")
         }
     }
 }
@@ -252,34 +309,39 @@ struct TermDetailContent: View {
         featuredFestival?.name ?? moment.term.name
     }
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
+        let paper = Theme.paper(scheme)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .bottomLeading) {
                     IllustrationImage(pinyin: platePinyin)
-                        .frame(height: 400)
+                        .frame(height: 360)
                         .frame(maxWidth: .infinity)
                         .clipped()
                     LinearGradient(
-                        colors: [
-                            Theme.paperLight.opacity(0),
-                            Theme.paperLight.opacity(0.15),
-                            Theme.paperLight,
+                        stops: [
+                            .init(color: paper.opacity(0), location: 0),
+                            .init(color: paper.opacity(0.55), location: 0.35),
+                            .init(color: paper, location: 0.62),
+                            .init(color: paper, location: 1),
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
-                    .frame(height: 150)
+                    .frame(height: 200)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .allowsHitTesting(false)
                     VStack(alignment: .leading, spacing: 4) {
                         if featuredFestival != nil {
                             Text("节日")
                                 .font(.system(size: 14))
-                                .foregroundStyle(Theme.cinnabar)
+                                .foregroundStyle(Theme.cinnabar(scheme))
                         }
                         Text(plateTitle)
                             .font(.custom(Theme.serif, size: 52))
+                            .foregroundStyle(Theme.ink(scheme))
                     }
                     .padding(.horizontal, 24)
                     .padding(.bottom, 8)
@@ -298,7 +360,7 @@ struct TermDetailContent: View {
                         .font(.system(size: 17))
                     Text(AppCopy.timeNote)
                         .font(.system(size: 14))
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(Theme.secondary(scheme))
                     Text(moment.term.summary)
                         .font(.system(size: 17))
                         .fixedSize(horizontal: false, vertical: true)
@@ -309,7 +371,7 @@ struct TermDetailContent: View {
                                 .padding(.top, 8)
                             Text(festival.note)
                                 .font(.system(size: 15))
-                                .foregroundStyle(Theme.inkSoft)
+                                .foregroundStyle(Theme.secondary(scheme))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -317,7 +379,7 @@ struct TermDetailContent: View {
                 .padding(24)
             }
         }
-        .background(Theme.paperLight)
-        .foregroundStyle(Theme.ink)
+        .background(paper)
+        .foregroundStyle(Theme.ink(scheme))
     }
 }

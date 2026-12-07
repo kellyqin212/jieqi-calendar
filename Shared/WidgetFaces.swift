@@ -78,10 +78,20 @@ struct MediumWidgetFace: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
-            IllustrationImage(pinyin: snapshot.illustrationPinyin, maxPixelSize: 960)
-                .frame(width: 92)
-                .frame(maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            if !snapshot.illustrationPinyin.isEmpty {
+                IllustrationImage(pinyin: snapshot.illustrationPinyin, maxPixelSize: 960)
+                    .frame(width: 92)
+                    .frame(maxHeight: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(alignment: .leading) {
+                        LinearGradient(
+                            colors: [Theme.paper(scheme), Theme.paper(scheme).opacity(0)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        .frame(width: 22)
+                    }
+            }
         }
         .foregroundStyle(Theme.ink(scheme))
         .padding(14)
