@@ -27,12 +27,12 @@ final class MonthDayUITests: XCTestCase {
 
         drag(app, forward: false)
         XCTAssertTrue(app.staticTexts["2026年6月20日"].waitForExistence(timeout: 5))
-        app.buttons["回到今天"].tap()
+        app.buttons["back-to-today"].tap()
         XCTAssertTrue(app.staticTexts["2026年6月21日"].waitForExistence(timeout: 5))
 
         drag(app, forward: true)
         XCTAssertTrue(app.staticTexts["2026年6月22日"].waitForExistence(timeout: 5))
-        app.buttons["回到今天"].tap()
+        app.buttons["back-to-today"].tap()
         XCTAssertTrue(app.staticTexts["2026年6月21日"].waitForExistence(timeout: 5))
 
         app.buttons["返回月历"].tap()
