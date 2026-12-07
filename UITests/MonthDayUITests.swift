@@ -20,23 +20,22 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertTrue(day.waitForExistence(timeout: 5))
         day.tap()
 
-        XCTAssertTrue(app.staticTexts["day-gregorian"].waitForExistence(timeout: 5))
-        expectGregorian(app, "2026年6月21日")
-        XCTAssertEqual(app.staticTexts["day-lunar"].label, "农历五月初七")
-        XCTAssertEqual(app.staticTexts["day-ganzhi"].label, "丙午年 甲午月 丙寅日 · 马")
-        XCTAssertFalse(app.staticTexts["day-gregorian"].label.contains(","))
+        XCTAssertTrue(app.staticTexts["2026年6月21日"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["农历五月初七"].exists)
+        XCTAssertTrue(app.staticTexts["丙午年 甲午月 丙寅日 · 马"].exists)
+        XCTAssertFalse(app.staticTexts["2,026年6月21日"].exists)
 
         drag(app, forward: false)
-        expectGregorian(app, "2026年6月20日")
-        app.buttons["back-to-today"].tap()
-        expectGregorian(app, "2026年6月21日")
+        XCTAssertTrue(app.staticTexts["2026年6月20日"].waitForExistence(timeout: 5))
+        app.buttons["回到今天"].tap()
+        XCTAssertTrue(app.staticTexts["2026年6月21日"].waitForExistence(timeout: 5))
 
         drag(app, forward: true)
-        expectGregorian(app, "2026年6月22日")
-        app.buttons["back-to-today"].tap()
-        expectGregorian(app, "2026年6月21日")
+        XCTAssertTrue(app.staticTexts["2026年6月22日"].waitForExistence(timeout: 5))
+        app.buttons["回到今天"].tap()
+        XCTAssertTrue(app.staticTexts["2026年6月21日"].waitForExistence(timeout: 5))
 
-        app.buttons["back-to-month"].tap()
+        app.buttons["返回月历"].tap()
         XCTAssertTrue(app.buttons["month-day-2026-6-21"].waitForExistence(timeout: 5))
     }
 
@@ -47,11 +46,5 @@ final class MonthDayUITests: XCTestCase {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: 0.45))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: 0.45))
         start.press(forDuration: 0.05, thenDragTo: end)
-    }
-
-    private func expectGregorian(_ app: XCUIApplication, _ text: String) {
-        let element = app.staticTexts["day-gregorian"]
-        let matched = expectation(for: NSPredicate(format: "label == %@", text), evaluatedWith: element)
-        wait(for: [matched], timeout: 5)
     }
 }

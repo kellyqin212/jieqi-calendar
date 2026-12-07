@@ -42,7 +42,6 @@ struct DayPager: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .simultaneousGesture(dayDrag)
-        .accessibilityIdentifier("day-page")
         .accessibilityAction(named: "下一天") { shift(by: 1) }
         .accessibilityAction(named: "前一天") { shift(by: -1) }
     }
