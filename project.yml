@@ -98,6 +98,19 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Suishi.app/Suishi"
         BUNDLE_LOADER: "$(TEST_HOST)"
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+  SuishiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Suishi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.suishi.calendar.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Suishi
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
 schemes:
   Suishi:
     build:
@@ -105,6 +118,7 @@ schemes:
         Suishi: all
         SuishiWidget: all
         SuishiTests: [test]
+        SuishiUITests: [test]
     run:
       storeKitConfiguration: Config/Configuration.storekit
       language: zh-Hans
@@ -112,5 +126,7 @@ schemes:
     test:
       targets:
         - SuishiTests
+        - name: SuishiUITests
+          parallelizable: false
       language: zh-Hans
       region: CN

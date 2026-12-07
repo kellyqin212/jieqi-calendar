@@ -25,17 +25,16 @@ struct MonthCalendarView: View {
                 .accessibilityHidden(openedDay != nil)
                 .allowsHitTesting(openedDay == nil)
             if let openedDay {
-                DayPageView(
-                    day: Almanac.day(year: openedDay.year, month: openedDay.month, day: openedDay.day),
-                    onBack: { self.openedDay = nil }
-                )
+                DayPager(anchor: openedDay) {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        self.openedDay = nil
+                    }
+                }
                 .id(openedDay)
                 .transition(.move(edge: .trailing))
                 .zIndex(1)
-                .simultaneousGesture(dismissDrag)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: openedDay)
     }
 
     private var monthContent: some View {
@@ -71,8 +70,9 @@ struct MonthCalendarView: View {
 
             Spacer()
             VStack(spacing: 2) {
-                Text("\(shown.year)年\(shown.month)月")
+                Text(verbatim: "\(shown.year)年\(shown.month)月")
                     .font(.custom(Theme.serif, size: 28))
+                    .accessibilityIdentifier("month-title")
                 Button("回到今天") {
                     self.page = YearMonth(date: today)
                 }
@@ -102,19 +102,11 @@ struct MonthCalendarView: View {
         }
     }
 
-    private var dismissDrag: some Gesture {
-        DragGesture(minimumDistance: 40, coordinateSpace: .local)
-            .onEnded { value in
-                let across = value.translation.width
-                let down = abs(value.translation.height)
-                guard value.startLocation.x < 28, across > 70, across > down else { return }
-                openedDay = nil
-            }
-    }
-
     private func dayButton(_ day: DayDetail) -> some View {
         Button {
-            openedDay = day.date
+            withAnimation(.easeInOut(duration: 0.25)) {
+                openedDay = day.date
+            }
         } label: {
             dayCell(day)
                 .contentShape(Rectangle())
@@ -123,12 +115,13 @@ struct MonthCalendarView: View {
         .frame(maxWidth: .infinity, minHeight: 58)
         .accessibilityLabel(accessibilityText(day))
         .accessibilityHint("查看这一天")
+        .accessibilityIdentifier("month-day-\(day.date.year)-\(day.date.month)-\(day.date.day)")
     }
 
     private func dayCell(_ day: DayDetail) -> some View {
         let isToday = day.date == today
         return VStack(spacing: 1) {
-            Text("\(day.date.day)")
+            Text(verbatim: String(day.date.day))
                 .font(.system(size: 15, weight: isToday ? .semibold : .regular))
                 .foregroundStyle(isToday ? Theme.cinnabar : Theme.ink(scheme))
             Text(day.markerText ?? " ")
