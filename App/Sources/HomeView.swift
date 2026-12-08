@@ -183,7 +183,7 @@ struct DayPageView: View {
             }
             Text("素历")
                 .font(.custom(Theme.serif, size: 18))
-            if IllustrationStore.hasDedicatedImage(day.illustrationPinyin) {
+            if !day.illustrationPinyin.isEmpty && IllustrationStore.hasDedicatedImage(day.illustrationPinyin) {
                 Text(AppCopy.aiMark)
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.secondary(scheme))
