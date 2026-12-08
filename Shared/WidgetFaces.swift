@@ -30,6 +30,7 @@ struct SmallWidgetFace: View {
                 .font(.custom(Theme.serif, size: 26))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .widgetAccentable()
             Text(snapshot.secondaryLine)
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.secondary(scheme))
@@ -44,6 +45,7 @@ struct SmallWidgetFace: View {
 struct MediumWidgetFace: View {
     let snapshot: WidgetSnapshot
     var scheme: ColorScheme
+    var showsPlate: Bool = true
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -71,6 +73,7 @@ struct MediumWidgetFace: View {
                     .font(.custom(Theme.serif, size: 30))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .widgetAccentable()
                 Text(snapshot.secondaryLine)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondary(scheme))
@@ -78,7 +81,7 @@ struct MediumWidgetFace: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
-            if !snapshot.illustrationPinyin.isEmpty {
+            if showsPlate && !snapshot.illustrationPinyin.isEmpty {
                 GeometryReader { geo in
                     IllustrationImage(pinyin: snapshot.illustrationPinyin, maxPixelSize: 960, fits: true)
                         .frame(width: geo.size.width, height: geo.size.height)

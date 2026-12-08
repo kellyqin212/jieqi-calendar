@@ -29,19 +29,25 @@ struct SuishiProvider: TimelineProvider {
 
 struct SuishiWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: SuishiEntry
+
+    /// 着色和透明主屏幕会拿掉底色。成稿的素纸边会变成一块亮斑，所以只在全彩时画出。
+    private var showsPlate: Bool {
+        renderingMode == .fullColor
+    }
 
     var body: some View {
         Group {
             if family == .systemMedium {
-                MediumWidgetFace(snapshot: entry.snapshot, scheme: scheme)
+                MediumWidgetFace(snapshot: entry.snapshot, scheme: .light, showsPlate: showsPlate)
             } else {
-                SmallWidgetFace(snapshot: entry.snapshot, scheme: scheme)
+                SmallWidgetFace(snapshot: entry.snapshot, scheme: .light)
             }
         }
+        .environment(\.colorScheme, .light)
         .containerBackground(for: .widget) {
-            Theme.paper(scheme)
+            Theme.paperLight
         }
     }
 }

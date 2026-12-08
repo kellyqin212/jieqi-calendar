@@ -43,6 +43,29 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertTrue(app.buttons["month-day-2026-6-21"].waitForExistence(timeout: 5))
     }
 
+    func testDarkSystemAppearanceStillShowsTheRicePaperPages() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fixed-date", "2026-12-05"]
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        app.launch()
+
+        let monthTab = app.tabBars.buttons["月历"]
+        if !monthTab.waitForExistence(timeout: 8) {
+            app.terminate()
+            app.launch()
+        }
+        XCTAssertTrue(app.staticTexts["2026年12月5日"].waitForExistence(timeout: 10))
+        let until = app.buttons["until-next-term"]
+        XCTAssertTrue(until.waitForExistence(timeout: 5))
+        XCTAssertTrue(until.label.contains("大雪"))
+
+        monthTab.tap()
+        let title = app.staticTexts["month-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "2026年12月")
+    }
+
     /// 在屏幕中部横拖，避开顶上的返回和底下的标签栏。向左是下一天。
     private func drag(_ app: XCUIApplication, forward: Bool) {
         let startX: CGFloat = forward ? 0.82 : 0.18
