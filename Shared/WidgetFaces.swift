@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import JieqiCore
 
 struct SmallWidgetFace: View {
