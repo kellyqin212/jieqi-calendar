@@ -154,14 +154,9 @@ struct DayPageView: View {
             }
             Text("素历")
                 .font(.custom(Theme.serif, size: 18))
-            if !day.illustrationPinyin.isEmpty && IllustrationStore.hasDedicatedImage(day.illustrationPinyin) {
-                Text(AppCopy.aiMark)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.secondary(scheme))
-            }
             Text(verbatim: day.gregorianText)
                 .font(.custom(Theme.serif, size: 26))
-                .padding(.top, 4)
+                .padding(.top, 2)
                 .accessibilityIdentifier("day-gregorian")
             Text(day.weekdayLabel)
                 .font(.system(size: 15))

@@ -73,8 +73,43 @@ struct IllustrationImage: View {
             Image(uiImage: uiImage)
                 .resizable()
                 .aspectRatio(contentMode: fits ? .fit : .fill)
+                .mask {
+                    if fits {
+                        PlateFeather()
+                    } else {
+                        Rectangle()
+                    }
+                }
         } else {
             Color.clear
         }
+    }
+}
+
+/// 四边渐隐，让插画的素纸边融进页面，不留一条直边。
+private struct PlateFeather: View {
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: 0.16),
+                .init(color: .black, location: 0.84),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .black, location: 0.14),
+                    .init(color: .black, location: 0.86),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 }
