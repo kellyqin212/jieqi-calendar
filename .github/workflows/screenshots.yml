@@ -43,4 +43,24 @@ jobs:
             screenshots/widgets.png
             screenshots/dongzhi.png
             screenshots/between.png
+            screenshots/phone-beifangxiaonian.png
+            screenshots/phone-yushui.png
+            screenshots/phone-yuanxiao.png
+            screenshots/phone-dongzhi.png
+            screenshots/phone-between.png
+            screenshots/se-beifangxiaonian.png
+            screenshots/se-yushui.png
+            screenshots/se-yuanxiao.png
+            screenshots/se-dongzhi.png
+            screenshots/se-between.png
+            screenshots/max-beifangxiaonian.png
+            screenshots/max-yushui.png
+            screenshots/max-yuanxiao.png
+            screenshots/max-dongzhi.png
+            screenshots/max-between.png
+            screenshots/dark-beifangxiaonian.png
+            screenshots/dark-yushui.png
+            screenshots/dark-yuanxiao.png
+            screenshots/dark-dongzhi.png
+            screenshots/dark-between.png
           if-no-files-found: error

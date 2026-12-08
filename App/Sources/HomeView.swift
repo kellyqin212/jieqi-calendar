@@ -86,58 +86,29 @@ struct DayPageView: View {
         VStack(alignment: .leading, spacing: 0) {
             textBlock
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-                .padding(.bottom, 16)
-                .background(alignment: .bottom) {
-                    // 整块文字都压在素纸上，渐变只从最后一行下面才透出插画。
-                    Theme.paper(scheme)
-                        .padding(.horizontal, -24)
-                        .padding(.top, -80)
-                        .padding(.bottom, -8)
-                        .overlay(alignment: .bottom) {
-                            LinearGradient(
-                                colors: [Theme.paper(scheme), Theme.paper(scheme).opacity(0)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 72)
-                            .padding(.horizontal, -24)
-                            .offset(y: 72)
-                        }
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
+                .padding(.horizontal, 20)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+                .layoutPriority(1)
+                .background(Theme.paper(scheme))
+            if day.illustrationPinyin.isEmpty {
+                Spacer(minLength: 0)
+            } else {
+                // 只占用文字块和标签栏之间的安全区。整张按比例放进这块，主体不被菜单挡住。
+                GeometryReader { geo in
+                    IllustrationImage(pinyin: day.illustrationPinyin, fits: true)
+                        .frame(width: max(geo.size.width - 16, 0), height: max(geo.size.height - 8, 0))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.bottom, 4)
+                .accessibilityHidden(true)
+            }
         }
         .foregroundStyle(Theme.ink(scheme))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.paper(scheme))
         .contentShape(Rectangle())
-        .background {
-            GeometryReader { geo in
-                let paper = Theme.paper(scheme)
-                ZStack(alignment: .bottom) {
-                    paper
-                    if !day.illustrationPinyin.isEmpty {
-                        IllustrationImage(pinyin: day.illustrationPinyin)
-                            .frame(width: geo.size.width, height: geo.size.height * 0.58)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                            .clipped()
-                            .overlay(alignment: .top) {
-                                LinearGradient(
-                                    colors: [paper, paper.opacity(0)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                                .frame(height: 88)
-                            }
-                    }
-                }
-                .frame(width: geo.size.width, height: geo.size.height)
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        }
         .sheet(isPresented: $showDetail) {
             TermDetailSheet(
                 moment: day.presentsOwnPlate ? day.currentTerm : day.nextTerm,
@@ -149,7 +120,7 @@ struct DayPageView: View {
     }
 
     private var textBlock: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 3) {
             if onBack != nil || onReturnToToday != nil {
                 HStack(spacing: 8) {
                     if let onBack {
@@ -183,21 +154,16 @@ struct DayPageView: View {
             }
             Text("素历")
                 .font(.custom(Theme.serif, size: 18))
-            if !day.illustrationPinyin.isEmpty && IllustrationStore.hasDedicatedImage(day.illustrationPinyin) {
-                Text(AppCopy.aiMark)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.secondary(scheme))
-            }
             Text(verbatim: day.gregorianText)
-                .font(.custom(Theme.serif, size: 30))
-                .padding(.top, 8)
+                .font(.custom(Theme.serif, size: 26))
+                .padding(.top, 2)
                 .accessibilityIdentifier("day-gregorian")
             Text(day.weekdayLabel)
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.secondary(scheme))
             Text(day.lunarDateLine)
-                .font(.custom(Theme.serif, size: 22))
-                .padding(.top, 2)
+                .font(.custom(Theme.serif, size: 20))
+                .padding(.top, 1)
                 .accessibilityIdentifier("day-lunar")
             Text(day.ganZhiLine)
                 .font(.system(size: 14))
@@ -213,22 +179,22 @@ struct DayPageView: View {
     }
 
     private var plateBlock: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 2) {
             if day.featuredFestival != nil {
                 Text("节日")
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                     .foregroundStyle(Theme.cinnabar(scheme))
-                    .padding(.top, 12)
+                    .padding(.top, 6)
             }
             Button {
                 showDetail = true
             } label: {
                 Text(day.heroTitle)
-                    .font(.custom(Theme.serif, size: 72))
+                    .font(.custom(Theme.serif, size: 56))
                     .foregroundStyle(Theme.ink(scheme))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.top, day.featuredFestival == nil ? 12 : 0)
+                    .minimumScaleFactor(0.45)
+                    .padding(.top, day.featuredFestival == nil ? 4 : 0)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(day.heroTitle)
@@ -251,7 +217,7 @@ struct DayPageView: View {
             Text(verbatim: day.sinceTermLine)
                 .font(.custom(Theme.serif, size: 32))
                 .foregroundStyle(Theme.ink(scheme))
-                .padding(.top, 16)
+                .padding(.top, 8)
                 .accessibilityIdentifier("since-term")
             Button {
                 showDetail = true

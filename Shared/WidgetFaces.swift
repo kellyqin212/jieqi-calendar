@@ -79,18 +79,12 @@ struct MediumWidgetFace: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
 
             if !snapshot.illustrationPinyin.isEmpty {
-                IllustrationImage(pinyin: snapshot.illustrationPinyin, maxPixelSize: 960)
-                    .frame(width: 92)
-                    .frame(maxHeight: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(alignment: .leading) {
-                        LinearGradient(
-                            colors: [Theme.paper(scheme), Theme.paper(scheme).opacity(0)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                        .frame(width: 22)
-                    }
+                GeometryReader { geo in
+                    IllustrationImage(pinyin: snapshot.illustrationPinyin, maxPixelSize: 960, fits: true)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                }
+                .frame(width: 96)
+                .frame(maxHeight: .infinity)
             }
         }
         .foregroundStyle(Theme.ink(scheme))

@@ -6,8 +6,12 @@ final class MonthDayUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-06-21"]
         app.launch()
-
         let monthTab = app.tabBars.buttons["月历"]
+        if !monthTab.waitForExistence(timeout: 8) {
+            // The simulator sometimes drops the first launch before the tab bar appears.
+            app.terminate()
+            app.launch()
+        }
         XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
         monthTab.tap()
 

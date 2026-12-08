@@ -59,19 +59,57 @@ enum IllustrationStore {
 struct IllustrationImage: View {
     let pinyin: String
     var maxPixelSize: CGFloat?
+    /// 为 true 时整张图都落在框里，不裁掉主体。
+    var fits: Bool
 
-    init(pinyin: String, maxPixelSize: CGFloat? = nil) {
+    init(pinyin: String, maxPixelSize: CGFloat? = nil, fits: Bool = false) {
         self.pinyin = pinyin
         self.maxPixelSize = maxPixelSize
+        self.fits = fits
     }
 
     var body: some View {
         if let uiImage = IllustrationStore.image(for: pinyin, maxPixelSize: maxPixelSize) {
             Image(uiImage: uiImage)
                 .resizable()
-                .scaledToFill()
+                .aspectRatio(contentMode: fits ? .fit : .fill)
+                .mask {
+                    if fits {
+                        PlateFeather()
+                    } else {
+                        Rectangle()
+                    }
+                }
         } else {
-            Theme.paperLight
+            Color.clear
         }
+    }
+}
+
+/// 四边渐隐，让插画的素纸边融进页面，不留一条直边。
+private struct PlateFeather: View {
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: 0.16),
+                .init(color: .black, location: 0.84),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .black, location: 0.14),
+                    .init(color: .black, location: 0.86),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 }
