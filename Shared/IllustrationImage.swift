@@ -5,7 +5,8 @@ import JieqiCore
 
 enum IllustrationStore {
     static func dedicatedURL(for pinyin: String, bundle: Bundle = .main) -> URL? {
-        locate(
+        guard !pinyin.isEmpty else { return nil }
+        return locate(
             IllustrationCatalog.resourceStem(for: pinyin),
             ext: IllustrationCatalog.imageExtension,
             bundle: bundle
@@ -13,7 +14,8 @@ enum IllustrationStore {
     }
 
     static func hasDedicatedImage(_ pinyin: String, bundle: Bundle = .main) -> Bool {
-        dedicatedURL(for: pinyin, bundle: bundle) != nil
+        guard !pinyin.isEmpty else { return false }
+        return dedicatedURL(for: pinyin, bundle: bundle) != nil
     }
 
     static func image(for pinyin: String, bundle: Bundle = .main, maxPixelSize: CGFloat? = nil) -> UIImage? {

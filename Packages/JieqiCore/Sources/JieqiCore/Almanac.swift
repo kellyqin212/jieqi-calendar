@@ -52,6 +52,8 @@ public struct DayDetail: Equatable {
     public let currentTerm: SolarTermMoment
     public let nextTerm: SolarTermMoment
     public let daysUntilNextTerm: Int
+    /// 距上一个节气日的天数。节气当天是 0，第二天是 1。
+    public let daysSinceTerm: Int
     public let festivals: [Festival]
 
     public var lunarLine: String { "\(lunarMonthText)月\(lunarDayText)" }
@@ -63,7 +65,10 @@ public struct DayDetail: Equatable {
     public var termTimeLine: String {
         "交节 \(currentTerm.date.shortText) \(currentTerm.timeText) 北京时间"
     }
-    public var nextTermLine: String { "距\(nextTerm.term.name) \(daysUntilNextTerm) 天" }
+    public var sinceTermLine: String { "\(currentTerm.term.name)后第 \(daysSinceTerm) 天" }
+    public var untilNextTermLine: String { "距\(nextTerm.term.name)还有 \(daysUntilNextTerm) 天" }
+    public var intervalLine: String { "\(sinceTermLine) · \(untilNextTermLine)" }
+    public var nextTermLine: String { untilNextTermLine }
 
     /// 月历格子上的农历字：初一写月名（含闰月），其余写日名。
     public var lunarCellText: String {
@@ -91,13 +96,22 @@ public struct DayDetail: Equatable {
         return festivals.first
     }
 
-    public var heroTitle: String {
-        featuredFestival?.name ?? currentTerm.term.name
+    /// 节气当天或自有插画的节日。中间日不把上一个节气当成今天。
+    public var presentsOwnPlate: Bool {
+        todayTerm != nil || featuredFestival != nil
     }
 
-    /// 铺在首页和小组件上的图。清明当天节气与节日是同一张。
+    public var heroTitle: String {
+        if let festival = featuredFestival { return festival.name }
+        if let term = todayTerm { return term.term.name }
+        return intervalLine
+    }
+
+    /// 这一天自己的节气或节日图。中间日为空，不借用上一节气的成稿。
     public var illustrationPinyin: String {
-        featuredFestival?.pinyin ?? currentTerm.term.pinyin
+        if let festival = featuredFestival { return festival.pinyin }
+        if todayTerm != nil { return currentTerm.term.pinyin }
+        return ""
     }
 }
 
@@ -154,6 +168,7 @@ public enum Almanac {
         let todayTerm = current.date == today ? current : nil
         let weekday = weekdayIndex(year: year, month: month, day: day)
         let days = max(0, next.solarDayCount(from: today))
+        let since = max(0, current.solarDayCount(to: today))
         return DayDetail(
             date: today,
             weekday: weekday,
@@ -172,6 +187,7 @@ public enum Almanac {
             currentTerm: current,
             nextTerm: next,
             daysUntilNextTerm: days,
+            daysSinceTerm: since,
             festivals: festivals(on: lunar)
         )
     }
@@ -221,14 +237,14 @@ public enum Almanac {
             primaryLabel = "今日"
             primaryName = term.term.name
             secondary = day.nextTermLine
-        } else if let festival = day.festivals.first {
+        } else if let festival = day.featuredFestival {
             primaryLabel = "今日"
             primaryName = festival.shortName
-            secondary = day.nextTermLine
+            secondary = day.untilNextTermLine
         } else {
-            primaryLabel = "下一节气"
-            primaryName = day.nextTerm.term.name
-            secondary = "\(day.nextTerm.date.shortText) \(day.nextTerm.timeText)"
+            primaryLabel = "\(day.currentTerm.term.name)后"
+            primaryName = "第 \(day.daysSinceTerm) 天"
+            secondary = day.untilNextTermLine
         }
         return WidgetSnapshot(
             yearLine: "\(day.date.year)",
@@ -309,8 +325,16 @@ public enum Almanac {
 
 private extension SolarTermMoment {
     func solarDayCount(from today: CivilDate) -> Int {
-        let start = Solar.fromYmdHms(year: today.year, month: today.month, day: today.day)
-        let end = Solar.fromYmdHms(year: date.year, month: date.month, day: date.day)
-        return end.subtract(solar: start)
+        dayCount(from: today, to: date)
+    }
+
+    func solarDayCount(to today: CivilDate) -> Int {
+        dayCount(from: date, to: today)
+    }
+
+    func dayCount(from start: CivilDate, to end: CivilDate) -> Int {
+        let earlier = Solar.fromYmdHms(year: start.year, month: start.month, day: start.day)
+        let later = Solar.fromYmdHms(year: end.year, month: end.month, day: end.day)
+        return later.subtract(solar: earlier)
     }
 }

@@ -52,7 +52,7 @@ struct AboutView: View {
                         Text(purchases.message)
                         if purchases.isUnlocked {
                             Text("此设备的测试环境已解锁。正式插画尚未替换。")
-                                .foregroundStyle(Theme.cinnabar)
+                                .foregroundStyle(Theme.cinnabar(scheme))
                         }
                         Button(purchases.isUnlocked ? "已解锁（测试）" : "用本地配置购买") {
                             Task { await purchases.purchase() }
