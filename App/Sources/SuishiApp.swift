@@ -51,6 +51,7 @@ struct SuishiApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(launch: launch)
+                .preferredColorScheme(.light)
         }
     }
 }

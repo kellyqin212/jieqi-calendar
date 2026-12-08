@@ -59,8 +59,8 @@ jobs:
             screenshots/max-dongzhi.png
             screenshots/max-between.png
             screenshots/dark-beifangxiaonian.png
-            screenshots/dark-yushui.png
-            screenshots/dark-yuanxiao.png
-            screenshots/dark-dongzhi.png
+            screenshots/dark-daxue.png
             screenshots/dark-between.png
+            screenshots/dark-month.png
+            screenshots/dark-widgets.png
           if-no-files-found: error

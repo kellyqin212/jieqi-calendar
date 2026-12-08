@@ -326,6 +326,32 @@ final class AlmanacTests: XCTestCase {
         XCTAssertEqual(between.daysSinceTerm + between.daysUntilNextTerm, beforeDongZhi.daysSinceTerm + 1)
     }
 
+    func testDaXue2026AndTheIntervalDayBeforeIt() {
+        let daxue = Almanac.day(year: 2026, month: 12, day: 7)
+        XCTAssertEqual(daxue.todayTerm?.term, .daxue)
+        XCTAssertTrue(daxue.presentsOwnPlate)
+        XCTAssertEqual(daxue.illustrationPinyin, "daxue")
+        XCTAssertEqual(daxue.heroTitle, "大雪")
+
+        let interval = Almanac.day(year: 2026, month: 12, day: 5)
+        XCTAssertNil(interval.todayTerm)
+        XCTAssertNil(interval.featuredFestival)
+        XCTAssertFalse(interval.presentsOwnPlate)
+        XCTAssertEqual(interval.illustrationPinyin, "")
+        XCTAssertEqual(interval.nextTerm.term, .daxue)
+        XCTAssertEqual(interval.daysUntilNextTerm, 2)
+        XCTAssertTrue(interval.untilNextTermLine.contains("大雪"))
+        XCTAssertTrue(interval.sinceTermLine.contains("后第"))
+    }
+
+    func testTheAppAndWidgetStayOnTheLightInterface() throws {
+        let app = Bundle(identifier: "app.suishi.calendar") ?? Bundle.main
+        XCTAssertEqual(app.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+        let appex = try XCTUnwrap(app.builtInPlugInsURL?.appendingPathComponent("SuishiWidget.appex"))
+        let widget = try XCTUnwrap(Bundle(url: appex))
+        XCTAssertEqual(widget.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+    }
+
     func testIllustrationNamesCoverThirtyFiveDropInFiles() {
         let names = IllustrationCatalog.orderedPinyin
         XCTAssertEqual(names.count, 35)

@@ -43,7 +43,7 @@ struct WidgetPreviewView: View {
             }
             .padding(24)
         }
-        .background(Theme.paperDeep.opacity(scheme == .dark ? 0.4 : 1))
+        .background(Theme.paperDeep)
         .foregroundStyle(Theme.ink(scheme))
     }
 }

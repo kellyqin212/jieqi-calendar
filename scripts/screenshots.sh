@@ -3,6 +3,8 @@
 # Today, the solar-term detail, the month, about, and the widgets use 2026-06-21 (夏至).
 # The festival screen uses 2026-02-17 (春节).
 # dongzhi.png is 2026-12-22. between.png is 2026-12-25, between 冬至 and 小寒.
+# dark-*.png are taken with the simulator in Dark Mode. The app stays on rice paper:
+# 北方小年 2027-01-30, 大雪 2026-12-07, the interval day 2026-12-05, the month, and the widgets.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -148,7 +150,11 @@ launch_and_shot "${PHONE}" dongzhi "${ROOT}/screenshots/dongzhi.png" 8 2026-12-2
 launch_and_shot "${PHONE}" between "${ROOT}/screenshots/between.png" 6 2026-12-25
 capture_tab_set "${PHONE}" phone 8
 xcrun simctl ui "${PHONE}" appearance dark
-capture_tab_set "${PHONE}" dark 6
+launch_tabs "${PHONE}" "${ROOT}/screenshots/dark-beifangxiaonian.png" 6 2027-01-30
+launch_tabs "${PHONE}" "${ROOT}/screenshots/dark-daxue.png" 6 2026-12-07
+launch_tabs "${PHONE}" "${ROOT}/screenshots/dark-between.png" 6 2026-12-05
+launch_and_shot "${PHONE}" month "${ROOT}/screenshots/dark-month.png" 5 2026-12-07
+launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/dark-widgets.png" 5 2026-12-07
 xcrun simctl ui "${PHONE}" appearance light
 xcrun simctl shutdown "${PHONE}" || true
 
@@ -162,8 +168,9 @@ xcrun simctl shutdown "${MAX}" || true
 
 required=(
   home term festival month about widgets dongzhi between
+  dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
 )
-for prefix in phone se max dark; do
+for prefix in phone se max; do
   for page in beifangxiaonian yushui yuanxiao dongzhi between; do
     required+=("${prefix}-${page}")
   done
