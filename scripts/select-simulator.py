@@ -5,15 +5,14 @@ import json
 import subprocess
 import sys
 
-preferred = [
-    "iPhone 16",
-    "iPhone 16 Pro",
-    "iPhone 15",
-    "iPhone 17",
-    "iPhone 14",
-    "iPhone 16 Plus",
-    "iPhone 15 Pro",
-]
+kind = sys.argv[1] if len(sys.argv) > 1 else "phone"
+groups = {
+    # 6.1 英寸。名字要完全相等，避免配到 Pro / Plus。
+    "phone": ["iPhone 16", "iPhone 15", "iPhone 14", "iPhone 17"],
+    "se": ["iPhone SE (3rd generation)", "iPhone SE (2nd generation)", "iPhone 16e"],
+    "max": ["iPhone 16 Pro Max", "iPhone 15 Pro Max", "iPhone 14 Pro Max", "iPhone 17 Pro Max"],
+}
+preferred = groups.get(kind, groups["phone"])
 
 raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
 data = json.loads(raw)
@@ -36,4 +35,6 @@ for wanted in preferred:
             print(udid)
             sys.exit(0)
 
-print(devices[0][1])
+names = ", ".join(sorted({name for name, _, _ in devices}))
+sys.stderr.write(f"No simulator for {kind}. Available: {names}\n")
+sys.exit(1)

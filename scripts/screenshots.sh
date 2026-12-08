@@ -15,8 +15,11 @@ fi
 
 xcodegen generate
 
-UDID="$(python3 scripts/select-simulator.py)"
-echo "Using simulator ${UDID}"
+PHONE="$(python3 scripts/select-simulator.py phone)"
+SE="$(python3 scripts/select-simulator.py se)"
+MAX="$(python3 scripts/select-simulator.py max)"
+echo "Simulators phone=${PHONE} se=${SE} max=${MAX}"
+UDID="${PHONE}"
 
 DERIVED="${ROOT}/build/DerivedData"
 xcodebuild build \
@@ -62,52 +65,110 @@ if [ ! -f "${APP}/Illustrations/placeholder.png" ] || [ ! -f "${WIDGET}/Illustra
   exit 1
 fi
 
-xcrun simctl boot "${UDID}" || true
-xcrun simctl bootstatus "${UDID}" -b
-
-xcrun simctl install "${UDID}" "${APP}"
-xcrun simctl status_bar "${UDID}" override \
-  --time "9:41" \
-  --batteryState charged \
-  --batteryLevel 100 \
-  --cellularMode active \
-  --cellularBars 4 \
-  --wifiMode active \
-  --wifiBars 3 || true
-
 mkdir -p "${ROOT}/screenshots"
 
-launch_and_shot() {
-  local screen="$1"
+prepare_simulator() {
+  local udid="$1"
+  xcrun simctl boot "${udid}" || true
+  xcrun simctl bootstatus "${udid}" -b
+  xcrun simctl install "${udid}" "${APP}"
+  xcrun simctl status_bar "${udid}" override \
+    --time "9:41" \
+    --batteryState charged \
+    --batteryLevel 100 \
+    --cellularMode active \
+    --cellularBars 4 \
+    --wifiMode active \
+    --wifiBars 3 || true
+}
+
+write_shot() {
+  local udid="$1"
   local output="$2"
-  local pause="$3"
-  local date="$4"
-  xcrun simctl terminate "${UDID}" app.suishi.calendar >/dev/null 2>&1 || true
-  if ! xcrun simctl launch "${UDID}" app.suishi.calendar -screenshot "${screen}" -fixed-date "${date}"; then
-    echo "Failed to launch ${screen}" >&2
-    xcrun simctl spawn "${UDID}" log show --last 2m --style compact | tail -n 100 || true
-    exit 1
-  fi
-  sleep "${pause}"
-  xcrun simctl io "${UDID}" screenshot "${output}"
+  xcrun simctl io "${udid}" screenshot "${output}"
   bytes="$(stat -f%z "${output}")"
   if [ "${bytes}" -lt 20000 ]; then
     sleep 6
-    xcrun simctl io "${UDID}" screenshot "${output}"
+    xcrun simctl io "${udid}" screenshot "${output}"
   fi
   echo "Wrote ${output}"
 }
 
-launch_and_shot home "${ROOT}/screenshots/home.png" 15 2026-06-21
-launch_and_shot term "${ROOT}/screenshots/term.png" 8 2026-06-21
-launch_and_shot festival "${ROOT}/screenshots/festival.png" 8 2026-02-17
-launch_and_shot month "${ROOT}/screenshots/month.png" 5 2026-06-21
-launch_and_shot about "${ROOT}/screenshots/about.png" 5 2026-06-21
-launch_and_shot widgets "${ROOT}/screenshots/widgets.png" 5 2026-06-21
-launch_and_shot dongzhi "${ROOT}/screenshots/dongzhi.png" 12 2026-12-22
-launch_and_shot between "${ROOT}/screenshots/between.png" 8 2026-12-25
+launch_and_shot() {
+  local udid="$1"
+  local screen="$2"
+  local output="$3"
+  local pause="$4"
+  local date="$5"
+  xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
+  if ! xcrun simctl launch "${udid}" app.suishi.calendar -screenshot "${screen}" -fixed-date "${date}"; then
+    echo "Failed to launch ${screen}" >&2
+    xcrun simctl spawn "${udid}" log show --last 2m --style compact | tail -n 100 || true
+    exit 1
+  fi
+  sleep "${pause}"
+  write_shot "${udid}" "${output}"
+}
 
-for name in home term festival month about widgets dongzhi between; do
+# 不带 -screenshot，走真正的标签栏，插画要停在菜单上方。
+launch_tabs() {
+  local udid="$1"
+  local output="$2"
+  local pause="$3"
+  local date="$4"
+  xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
+  if ! xcrun simctl launch "${udid}" app.suishi.calendar -fixed-date "${date}"; then
+    echo "Failed to launch tabs ${date}" >&2
+    xcrun simctl spawn "${udid}" log show --last 2m --style compact | tail -n 100 || true
+    exit 1
+  fi
+  sleep "${pause}"
+  write_shot "${udid}" "${output}"
+}
+
+capture_tab_set() {
+  local udid="$1"
+  local prefix="$2"
+  local first="$3"
+  launch_tabs "${udid}" "${ROOT}/screenshots/${prefix}-beifangxiaonian.png" "${first}" 2027-01-30
+  launch_tabs "${udid}" "${ROOT}/screenshots/${prefix}-yushui.png" 6 2027-02-19
+  launch_tabs "${udid}" "${ROOT}/screenshots/${prefix}-yuanxiao.png" 6 2027-02-20
+  launch_tabs "${udid}" "${ROOT}/screenshots/${prefix}-dongzhi.png" 6 2026-12-22
+  launch_tabs "${udid}" "${ROOT}/screenshots/${prefix}-between.png" 6 2026-12-25
+}
+
+prepare_simulator "${PHONE}"
+launch_and_shot "${PHONE}" home "${ROOT}/screenshots/home.png" 15 2026-06-21
+launch_and_shot "${PHONE}" term "${ROOT}/screenshots/term.png" 8 2026-06-21
+launch_and_shot "${PHONE}" festival "${ROOT}/screenshots/festival.png" 8 2026-02-17
+launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month.png" 5 2026-06-21
+launch_and_shot "${PHONE}" about "${ROOT}/screenshots/about.png" 5 2026-06-21
+launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/widgets.png" 5 2026-06-21
+launch_and_shot "${PHONE}" dongzhi "${ROOT}/screenshots/dongzhi.png" 8 2026-12-22
+launch_and_shot "${PHONE}" between "${ROOT}/screenshots/between.png" 6 2026-12-25
+capture_tab_set "${PHONE}" phone 8
+xcrun simctl ui "${PHONE}" appearance dark
+capture_tab_set "${PHONE}" dark 6
+xcrun simctl ui "${PHONE}" appearance light
+xcrun simctl shutdown "${PHONE}" || true
+
+prepare_simulator "${SE}"
+capture_tab_set "${SE}" se 12
+xcrun simctl shutdown "${SE}" || true
+
+prepare_simulator "${MAX}"
+capture_tab_set "${MAX}" max 12
+xcrun simctl shutdown "${MAX}" || true
+
+required=(
+  home term festival month about widgets dongzhi between
+)
+for prefix in phone se max dark; do
+  for page in beifangxiaonian yushui yuanxiao dongzhi between; do
+    required+=("${prefix}-${page}")
+  done
+done
+for name in "${required[@]}"; do
   if [ ! -s "${ROOT}/screenshots/${name}.png" ]; then
     echo "Missing screenshots/${name}.png" >&2
     exit 1
