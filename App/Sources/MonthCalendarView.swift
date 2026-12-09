@@ -154,19 +154,19 @@ struct MonthCalendarView: View {
 
     private var yearChoices: some View {
         ScrollViewReader { proxy in
-            List {
-                ForEach(Almanac.supportedYears, id: \.self) { year in
-                    choiceButton(title: "\(year)年", selected: year == shown.year, identifier: "year-option-\(year)") {
-                        page = YearMonth(year: year, month: shown.month)
-                        openMenu = nil
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Almanac.supportedYears, id: \.self) { year in
+                        choiceButton(title: "\(year)年", selected: year == shown.year, identifier: "year-option-\(year)") {
+                            page = YearMonth(year: year, month: shown.month)
+                            openMenu = nil
+                        }
+                        .id(year)
                     }
-                    .id(year)
                 }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .background(Theme.paperLight)
             .frame(width: 168, height: 320)
+            .background(Theme.paperLight)
             .onAppear {
                 DispatchQueue.main.async {
                     proxy.scrollTo(today.year, anchor: .center)

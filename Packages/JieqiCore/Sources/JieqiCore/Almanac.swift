@@ -140,11 +140,10 @@ public struct WidgetSnapshot: Equatable {
 public enum Almanac {
     public static let timeZone = TimeZone(identifier: "Asia/Shanghai")!
 
-    /// 公历 1600 起，lunar-swift 与系统格里历的闰年规则一致。
-    /// 1582 年 10 月有缺日，更早的年份两边一个用儒略历、一个用格里历，月历会对不齐。
-    /// 9999 是系统日历还能稳定造出日期的最后一年。
-    public static let minimumYear = 1600
-    public static let maximumYear = 9999
+    /// lunar-swift 1.1.9 在 1600-01-01 取不到上一个节气，月历会中断。
+    /// 1900–2100 两端的正月和腊月都能取出节气，2035 也在这段里。
+    public static let minimumYear = 1900
+    public static let maximumYear = 2100
     public static let supportedYears = minimumYear...maximumYear
 
     public static func supports(year: Int) -> Bool {
