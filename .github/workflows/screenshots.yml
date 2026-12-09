@@ -39,6 +39,9 @@ jobs:
             screenshots/term.png
             screenshots/festival.png
             screenshots/month.png
+            screenshots/month-year-menu.png
+            screenshots/month-month-menu.png
+            screenshots/month-2035-08.png
             screenshots/about.png
             screenshots/widgets.png
             screenshots/dongzhi.png

@@ -24,14 +24,36 @@ struct LaunchConfiguration {
         case between
     }
 
+    enum MonthMenu: String {
+        case year
+        case month
+    }
+
     var screenshot: Screen?
     var now: Date
+    var monthMenu: MonthMenu?
+    var monthJumpYear: Int?
+    var monthJumpMonth: Int?
 
     static func load() -> LaunchConfiguration {
         let arguments = ProcessInfo.processInfo.arguments
         let screen = value(after: "-screenshot", in: arguments).flatMap(Screen.init(rawValue:))
         let now = value(after: "-fixed-date", in: arguments).flatMap(Almanac.parse(dateString:)) ?? Date()
-        return LaunchConfiguration(screenshot: screen, now: now)
+        let menu = value(after: "-month-menu", in: arguments).flatMap(MonthMenu.init(rawValue:))
+        let jump = value(after: "-month-jump", in: arguments).flatMap(parseYearMonth)
+        return LaunchConfiguration(
+            screenshot: screen,
+            now: now,
+            monthMenu: menu,
+            monthJumpYear: jump?.year,
+            monthJumpMonth: jump?.month
+        )
+    }
+
+    private static func parseYearMonth(_ value: String) -> (year: Int, month: Int)? {
+        let parts = value.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 2, Almanac.supports(year: parts[0]), (1...12).contains(parts[1]) else { return nil }
+        return (parts[0], parts[1])
     }
 
     private static func value(after flag: String, in arguments: [String]) -> String? {

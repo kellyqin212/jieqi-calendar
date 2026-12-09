@@ -326,6 +326,41 @@ final class AlmanacTests: XCTestCase {
         XCTAssertEqual(between.daysSinceTerm + between.daysUntilNextTerm, beforeDongZhi.daysSinceTerm + 1)
     }
 
+    func testSupportedYearRangeIsTheGregorianSpanWeCanRender() {
+        XCTAssertEqual(Almanac.minimumYear, 1600)
+        XCTAssertEqual(Almanac.maximumYear, 9999)
+        XCTAssertTrue(Almanac.supports(year: 1600))
+        XCTAssertTrue(Almanac.supports(year: 2026))
+        XCTAssertTrue(Almanac.supports(year: 2035))
+        XCTAssertTrue(Almanac.supports(year: 9999))
+        XCTAssertFalse(Almanac.supports(year: 1599))
+        XCTAssertFalse(Almanac.supports(year: 1582))
+        XCTAssertFalse(Almanac.supports(year: 10000))
+    }
+
+    func testEdgeMonthsRenderLunarDatesAndSolarTerms() {
+        let january1600 = Almanac.month(year: 1600, month: 1)
+        XCTAssertEqual(january1600.days.count, 31)
+        let february1600 = Almanac.month(year: 1600, month: 2)
+        XCTAssertEqual(february1600.days.count, 29)
+        let february1900 = Almanac.month(year: 1900, month: 2)
+        XCTAssertEqual(february1900.days.count, 28)
+        let august2035 = Almanac.month(year: 2035, month: 8)
+        XCTAssertEqual(august2035.days.count, 31)
+        let december9999 = Almanac.month(year: 9999, month: 12)
+        XCTAssertEqual(december9999.days.count, 31)
+
+        for page in [january1600, august2035, december9999] {
+            let day = page.days[0]
+            XCTAssertFalse(day.lunarLine.isEmpty, "\(day.date)")
+            XCTAssertFalse(day.ganZhiLine.isEmpty, "\(day.date)")
+            XCTAssertFalse(day.currentTerm.term.name.isEmpty, "\(day.date)")
+            XCTAssertGreaterThan(day.daysUntilNextTerm, 0, "\(day.date)")
+        }
+        XCTAssertEqual(august2035.year, 2035)
+        XCTAssertEqual(august2035.month, 8)
+    }
+
     func testDaXue2026AndTheIntervalDayBeforeIt() {
         let daxue = Almanac.day(year: 2026, month: 12, day: 7)
         XCTAssertEqual(daxue.todayTerm?.term, .daxue)
