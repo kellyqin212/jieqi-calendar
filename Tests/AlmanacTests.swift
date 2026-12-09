@@ -510,12 +510,32 @@ final class AlmanacTests: XCTestCase {
             XCTAssertTrue(seen.insert(quote.text).inserted, quote.text)
             XCTAssertFalse(quote.text.isEmpty)
             XCTAssertFalse(quote.source.isEmpty)
-            XCTAssertTrue((40...80).contains(quote.explanation.count), "\(quote.explanation.count) \(quote.text)")
+            XCTAssertTrue((30...70).contains(quote.explanation.count), "\(quote.explanation.count) \(quote.text)")
             for word in banned {
                 XCTAssertFalse(quote.text.contains(word), word)
                 XCTAssertFalse(quote.explanation.contains(word), word)
             }
             cursor = Almanac.adding(days: 1, to: cursor)
+        }
+    }
+
+    func testDailyQuoteExplanationsArePlainAndUseCommonCharacters() {
+        let templates = ["上句「", "两句连着读", "按原文的字面"]
+        XCTAssertGreaterThanOrEqual(DailyQuotes.all.count, 366)
+        for quote in DailyQuotes.all {
+            for phrase in templates {
+                XCTAssertFalse(quote.explanation.contains(phrase), quote.explanation)
+                XCTAssertFalse(quote.text.contains(phrase), quote.text)
+            }
+            for value in [quote.text, quote.source, quote.explanation] {
+                for scalar in value.unicodeScalars {
+                    let code = scalar.value
+                    let fullwidthPunctuation = (0xFF00...0xFFEF).contains(code)
+                    let rareIdeograph = (0x3400...0x4DBF).contains(code) || code >= 0x20000
+                    let aboveBasicBlock = code > 0x9FFF && !fullwidthPunctuation
+                    XCTAssertFalse(rareIdeograph || aboveBasicBlock, "U+\(String(code, radix: 16)) in \(quote.text)")
+                }
+            }
         }
     }
 

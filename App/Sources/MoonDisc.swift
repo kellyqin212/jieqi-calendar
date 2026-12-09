@@ -14,9 +14,13 @@ struct MoonDisc: View {
                 width: radius * 2,
                 height: radius * 2
             ))
-            let shadow = Color(red: 0.55, green: 0.50, blue: 0.44).opacity(0.34)
-            let lit = Color(red: 0.95, green: 0.90, blue: 0.76)
-            let ink = Color(red: 0.28, green: 0.22, blue: 0.16).opacity(0.5)
+            let full = lunarDay == 15 || lunarDay == 16
+            // 望日的月色比宣纸更深一点，仍是矿物黄，不是照片。
+            let shadow = Color(red: 0.50, green: 0.44, blue: 0.36).opacity(full ? 0.16 : 0.34)
+            let lit = full
+                ? Color(red: 0.89, green: 0.75, blue: 0.44)
+                : Color(red: 0.95, green: 0.90, blue: 0.76)
+            let ink = Color(red: 0.28, green: 0.22, blue: 0.16).opacity(full ? 0.78 : 0.5)
             context.fill(disc, with: .color(shadow))
             context.drawLayer { layer in
                 layer.clip(to: disc)
@@ -25,7 +29,7 @@ struct MoonDisc: View {
                     with: .color(lit)
                 )
             }
-            context.stroke(disc, with: .color(ink), lineWidth: 1)
+            context.stroke(disc, with: .color(ink), lineWidth: full ? 1.35 : 1)
         }
     }
 
