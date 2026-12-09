@@ -463,10 +463,45 @@ final class AlmanacTests: XCTestCase {
         return try XCTUnwrap(values.fileSize)
     }
 
+    func testIntroductionsStayInRangeAndNameThePhenology() {
+        let banned = ["宜忌", "运势", "吉凶", "八字", "财神", "喜神", "黄历", "择吉", "冲煞", "彭祖", "佛历", "道历"]
+        for term in SolarTerm.allCases {
+            XCTAssertTrue((40...70).contains(term.summary.count), "\(term.name) summary \(term.summary.count)")
+            XCTAssertTrue((150...300).contains(term.detail.count), "\(term.name) detail \(term.detail.count)")
+            XCTAssertTrue(term.detail.contains("《月令七十二候集解》"), term.name)
+            for word in banned {
+                XCTAssertFalse(term.summary.contains(word), word)
+                XCTAssertFalse(term.detail.contains(word), word)
+            }
+        }
+        XCTAssertTrue(SolarTerm.qingming.detail.contains("桐始华"))
+        XCTAssertTrue(SolarTerm.qingming.detail.contains("杜牧"))
+        XCTAssertTrue(SolarTerm.lichun.detail.contains("东风解冻，蛰虫始振，鱼陟负冰"))
+        XCTAssertTrue(SolarTerm.dongzhi.detail.contains("杜甫"))
+        for festival in FestivalID.allCases {
+            XCTAssertTrue((40...70).contains(festival.summary.count), "\(festival.name) summary \(festival.summary.count)")
+            XCTAssertTrue((150...300).contains(festival.detail.count), "\(festival.name) detail \(festival.detail.count)")
+            for word in banned {
+                XCTAssertFalse(festival.summary.contains(word), word)
+                XCTAssertFalse(festival.detail.contains(word), word)
+            }
+        }
+        XCTAssertTrue(FestivalID.zhongqiu.detail.contains("月饼"))
+        XCTAssertTrue(FestivalID.chongyang.detail.contains("王维"))
+        let qingming = Almanac.day(year: 2026, month: 4, day: 5)
+        XCTAssertEqual(qingming.pageIntro?.title, "清明")
+        XCTAssertEqual(qingming.pageIntro?.summary, SolarTerm.qingming.summary)
+        let zhongqiu = Almanac.day(year: 2026, month: 9, day: 25)
+        XCTAssertEqual(zhongqiu.pageIntro?.title, "中秋")
+        let between = Almanac.day(year: 2026, month: 12, day: 5)
+        XCTAssertNil(between.pageIntro)
+    }
+
     func testPhenologyAndFestivalNotesStayOffFortuneContent() {
         let banned = ["宜忌", "运势", "吉凶", "八字", "财神", "喜神", "黄历", "择吉", "冲煞", "彭祖", "佛历", "道历"]
-        let corpus = SolarTerm.allCases.map(\.summary) + FestivalID.allCases.map(\.note)
-        XCTAssertEqual(corpus.count, 36)
+        let corpus = SolarTerm.allCases.flatMap { [$0.summary, $0.detail] }
+            + FestivalID.allCases.flatMap { [$0.summary, $0.detail, $0.note] }
+        XCTAssertEqual(corpus.count, 24 * 2 + 12 * 3)
         for text in corpus {
             XCTAssertGreaterThan(text.count, 12)
             for word in banned {

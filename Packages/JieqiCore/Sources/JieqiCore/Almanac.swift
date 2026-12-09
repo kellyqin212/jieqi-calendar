@@ -107,6 +107,18 @@ public struct DayDetail: Equatable {
         return intervalLine
     }
 
+    /// 节气日用节气简介，没有节气的节日用节日简介。中间日没有。
+    public var pageIntro: (title: String, summary: String, detail: String)? {
+        if let festival = featuredFestival {
+            return (festival.name, festival.summary, festival.detail)
+        }
+        if todayTerm != nil {
+            let term = currentTerm.term
+            return (term.name, term.summary, term.detail)
+        }
+        return nil
+    }
+
     /// 这一天自己的节气或节日图。中间日为空，不借用上一节气的成稿。
     public var illustrationPinyin: String {
         if let festival = featuredFestival { return festival.pinyin }

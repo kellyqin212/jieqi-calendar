@@ -80,7 +80,8 @@ struct DayPageView: View {
     var onReturnToToday: (() -> Void)? = nil
 
     @Environment(\.colorScheme) private var scheme
-    @State private var showDetail = false
+    @Environment(\.openIntroOnLaunch) private var openIntroOnLaunch
+    @State private var activeSheet: DaySheet?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -109,13 +110,25 @@ struct DayPageView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Theme.paper(scheme))
         .contentShape(Rectangle())
-        .sheet(isPresented: $showDetail) {
-            TermDetailSheet(
-                moment: day.presentsOwnPlate ? day.currentTerm : day.nextTerm,
-                festivals: day.presentsOwnPlate ? day.festivals : [],
-                featuredFestival: day.featuredFestival
-            )
-            .presentationDetents([.medium, .large])
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .term:
+                TermDetailSheet(
+                    moment: day.presentsOwnPlate ? day.currentTerm : day.nextTerm,
+                    festivals: day.presentsOwnPlate ? day.festivals : [],
+                    featuredFestival: day.featuredFestival
+                )
+                .presentationDetents([.medium, .large])
+            case .intro:
+                if let intro = day.pageIntro {
+                    IntroSheet(title: intro.title, detail: intro.detail)
+                }
+            }
+        }
+        .onAppear {
+            if openIntroOnLaunch, day.pageIntro != nil {
+                activeSheet = .intro
+            }
         }
     }
 
@@ -187,7 +200,7 @@ struct DayPageView: View {
                     .padding(.top, 6)
             }
             Button {
-                showDetail = true
+                activeSheet = .term
             } label: {
                 Text(day.heroTitle)
                     .font(.custom(Theme.serif, size: 56))
@@ -209,6 +222,30 @@ struct DayPageView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.secondary(scheme))
             }
+            if let intro = day.pageIntro {
+                Button {
+                    activeSheet = .intro
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(intro.summary)
+                            .font(.system(size: 14))
+                            .foregroundStyle(Theme.secondary(scheme))
+                            .lineLimit(3)
+                            .multilineTextAlignment(.leading)
+                        HStack(spacing: 2) {
+                            Text("展开")
+                            Image(systemName: "chevron.right")
+                        }
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.cinnabar(scheme))
+                    }
+                    .padding(.top, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("day-intro")
+            }
         }
     }
 
@@ -220,7 +257,7 @@ struct DayPageView: View {
                 .padding(.top, 8)
                 .accessibilityIdentifier("since-term")
             Button {
-                showDetail = true
+                activeSheet = .term
             } label: {
                 Text(verbatim: day.untilNextTermLine)
                     .font(.custom(Theme.serif, size: 22))
@@ -347,5 +384,38 @@ struct TermDetailContent: View {
         }
         .background(paper)
         .foregroundStyle(Theme.ink(scheme))
+    }
+}
+
+private enum DaySheet: Identifiable {
+    case term
+    case intro
+
+    var id: Self { self }
+}
+
+struct IntroSheet: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(title)
+                    .font(.custom(Theme.serif, size: 36))
+                Text(detail)
+                    .font(.system(size: 17))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("intro-detail")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .background(Theme.paperLight)
+        .foregroundStyle(Theme.ink)
+        .preferredColorScheme(.light)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.paperLight)
+        .presentationDragIndicator(.visible)
     }
 }

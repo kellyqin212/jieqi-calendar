@@ -44,6 +44,9 @@ public enum FestivalID: String, CaseIterable, Identifiable {
         }
     }
 
+    public var summary: String { Introductions.summary(for: self) }
+    public var detail: String { Introductions.detail(for: self) }
+
     public var note: String {
         switch self {
         case .chunjie:
@@ -85,4 +88,6 @@ public struct Festival: Equatable, Identifiable {
     public var shortName: String { id.shortName }
     public var pinyin: String { id.pinyin }
     public var note: String { id.note }
+    public var summary: String { id.summary }
+    public var detail: String { id.detail }
 }
