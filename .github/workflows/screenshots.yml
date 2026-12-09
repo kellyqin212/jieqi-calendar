@@ -74,4 +74,9 @@ jobs:
             screenshots/intro-beifangxiaonian.png
             screenshots/intro-qingming-detail.png
             screenshots/intro-zhongqiu-detail.png
+            screenshots/interval-shuo.png
+            screenshots/interval-shangxian.png
+            screenshots/interval-wang.png
+            screenshots/interval-xiaxian.png
+            screenshots/interval-quote.png
           if-no-files-found: error

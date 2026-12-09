@@ -497,6 +497,50 @@ final class AlmanacTests: XCTestCase {
         XCTAssertNil(between.pageIntro)
     }
 
+    func testDailyQuotesAreUniqueStableAndPlentiful() {
+        XCTAssertGreaterThanOrEqual(DailyQuotes.all.count, 366)
+        XCTAssertEqual(Set(DailyQuotes.all.map(\.text)).count, DailyQuotes.all.count)
+        let sample = CivilDate(year: 2026, month: 3, day: 19)
+        XCTAssertEqual(DailyQuotes.quote(on: sample).text, DailyQuotes.quote(on: sample).text)
+        let banned = ["宜忌", "运势", "吉凶", "八字", "财神", "喜神", "黄历", "择吉", "冲煞", "彭祖", "佛历", "道历"]
+        var seen = Set<String>()
+        var cursor = CivilDate(year: 2024, month: 1, day: 1)
+        for _ in 0..<366 {
+            let quote = DailyQuotes.quote(on: cursor)
+            XCTAssertTrue(seen.insert(quote.text).inserted, quote.text)
+            XCTAssertFalse(quote.text.isEmpty)
+            XCTAssertFalse(quote.source.isEmpty)
+            XCTAssertTrue((40...80).contains(quote.explanation.count), "\(quote.explanation.count) \(quote.text)")
+            for word in banned {
+                XCTAssertFalse(quote.text.contains(word), word)
+                XCTAssertFalse(quote.explanation.contains(word), word)
+            }
+            cursor = Almanac.adding(days: 1, to: cursor)
+        }
+    }
+
+    func testMoonPhaseNamesFollowTheLunarDay() {
+        XCTAssertEqual(MoonPhase.of(lunarDay: 1), .shuo)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 4), .eMei)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 8), .shangXian)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 12), .yingTu)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 15), .wang)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 16), .wang)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 19), .kuiTu)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 23), .xiaXian)
+        XCTAssertEqual(MoonPhase.of(lunarDay: 27), .can)
+
+        let newMoon = Almanac.day(year: 2026, month: 3, day: 19)
+        XCTAssertEqual(newMoon.lunarDay, 1)
+        XCTAssertFalse(newMoon.presentsOwnPlate)
+        XCTAssertEqual(MoonPhase.of(lunarDay: newMoon.lunarDay), .shuo)
+
+        let fullMoon = Almanac.day(year: 2026, month: 4, day: 2)
+        XCTAssertEqual(fullMoon.lunarDay, 15)
+        XCTAssertFalse(fullMoon.presentsOwnPlate)
+        XCTAssertEqual(MoonPhase.of(lunarDay: fullMoon.lunarDay), .wang)
+    }
+
     func testPhenologyAndFestivalNotesStayOffFortuneContent() {
         let banned = ["宜忌", "运势", "吉凶", "八字", "财神", "喜神", "黄历", "择吉", "冲煞", "彭祖", "佛历", "道历"]
         let corpus = SolarTerm.allCases.flatMap { [$0.summary, $0.detail] }

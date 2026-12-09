@@ -26,6 +26,7 @@
    - `month-month-menu.png`：月份菜单打开
    - `month-2035-08.png`：跳到 2035 年 8 月，显示回到今天
    - `intro-*.png`：立春、清明、大雪、中秋、元宵、北方小年的摘要；`intro-qingming-detail.png` 与 `intro-zhongqiu-detail.png` 是展开后的详文
+   - `interval-shuo.png`、`interval-shangxian.png`、`interval-wang.png`、`interval-xiaxian.png`：中间日的月相。`interval-quote.png` 是打开的每日一句
    - `about.png`：关于页，含人工智能标识和字体许可
    - `widgets.png`：小、中两款小组件的预览
    - `dongzhi.png`：2026-12-22 冬至的今日页
