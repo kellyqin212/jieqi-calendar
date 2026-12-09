@@ -3,6 +3,8 @@
 # Today, the solar-term detail, the month, about, and the widgets use 2026-06-21 (夏至).
 # The festival screen uses 2026-02-17 (春节).
 # dongzhi.png is 2026-12-22. between.png is 2026-12-25, between 冬至 and 小寒.
+# month.png is the month header closed. month-year-menu.png and month-month-menu.png
+# open those menus. month-2035-08.png jumps to August 2035 and shows 回到今天.
 # dark-*.png are taken with the simulator in Dark Mode. The app stays on rice paper:
 # 北方小年 2027-01-30, 大雪 2026-12-07, the interval day 2026-12-05, the month, and the widgets.
 set -euo pipefail
@@ -102,8 +104,17 @@ launch_and_shot() {
   local output="$3"
   local pause="$4"
   local date="$5"
+  local menu="${6:-}"
+  local jump="${7:-}"
+  local -a args=(-screenshot "${screen}" -fixed-date "${date}")
+  if [ -n "${menu}" ]; then
+    args+=(-month-menu "${menu}")
+  fi
+  if [ -n "${jump}" ]; then
+    args+=(-month-jump "${jump}")
+  fi
   xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
-  if ! xcrun simctl launch "${udid}" app.suishi.calendar -screenshot "${screen}" -fixed-date "${date}"; then
+  if ! xcrun simctl launch "${udid}" app.suishi.calendar "${args[@]}"; then
     echo "Failed to launch ${screen}" >&2
     xcrun simctl spawn "${udid}" log show --last 2m --style compact | tail -n 100 || true
     exit 1
@@ -144,6 +155,9 @@ launch_and_shot "${PHONE}" home "${ROOT}/screenshots/home.png" 15 2026-06-21
 launch_and_shot "${PHONE}" term "${ROOT}/screenshots/term.png" 8 2026-06-21
 launch_and_shot "${PHONE}" festival "${ROOT}/screenshots/festival.png" 8 2026-02-17
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month.png" 5 2026-06-21
+launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-year-menu.png" 6 2026-06-21 year
+launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-month-menu.png" 6 2026-06-21 month
+launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-2035-08.png" 5 2026-06-21 "" 2035-08
 launch_and_shot "${PHONE}" about "${ROOT}/screenshots/about.png" 5 2026-06-21
 launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/widgets.png" 5 2026-06-21
 launch_and_shot "${PHONE}" dongzhi "${ROOT}/screenshots/dongzhi.png" 8 2026-12-22
@@ -168,6 +182,7 @@ xcrun simctl shutdown "${MAX}" || true
 
 required=(
   home term festival month about widgets dongzhi between
+  month-year-menu month-month-menu month-2035-08
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
 )
 for prefix in phone se max; do

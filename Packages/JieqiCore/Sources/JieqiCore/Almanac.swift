@@ -140,6 +140,16 @@ public struct WidgetSnapshot: Equatable {
 public enum Almanac {
     public static let timeZone = TimeZone(identifier: "Asia/Shanghai")!
 
+    /// lunar-swift 1.1.9 在 1600-01-01 取不到上一个节气，月历会中断。
+    /// 1900–2100 两端的正月和腊月都能取出节气，2035 也在这段里。
+    public static let minimumYear = 1900
+    public static let maximumYear = 2100
+    public static let supportedYears = minimumYear...maximumYear
+
+    public static func supports(year: Int) -> Bool {
+        supportedYears.contains(year)
+    }
+
     private static let weekdayNames = ["", "日", "一", "二", "三", "四", "五", "六"]
 
     public static func date(year: Int, month: Int, day: Int, hour: Int = 12, minute: Int = 0) -> Date {

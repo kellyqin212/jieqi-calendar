@@ -12,7 +12,11 @@ struct RootView: View {
             case .term:
                 TermDetailScreen()
             case .month:
-                MonthCalendarView()
+                MonthCalendarView(
+                    jumpedYear: launch.monthJumpYear,
+                    jumpedMonth: launch.monthJumpMonth,
+                    openMenu: launch.monthMenu
+                )
             case .about:
                 AboutView()
             case .widgets:

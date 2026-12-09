@@ -21,7 +21,10 @@
    - `home.png`：2026-06-21 夏至的今日页
    - `term.png`：夏至的节气详情
    - `festival.png`：2026-02-17 春节
-   - `month.png`：2026 年 6 月的月历
+   - `month.png`：2026 年 6 月的月历，年、月两个下拉在默认状态
+   - `month-year-menu.png`：年份菜单打开，停在今年
+   - `month-month-menu.png`：月份菜单打开
+   - `month-2035-08.png`：跳到 2035 年 8 月，显示回到今天
    - `about.png`：关于页，含人工智能标识和字体许可
    - `widgets.png`：小、中两款小组件的预览
    - `dongzhi.png`：2026-12-22 冬至的今日页

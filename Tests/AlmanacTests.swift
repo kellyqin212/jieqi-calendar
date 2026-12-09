@@ -326,6 +326,44 @@ final class AlmanacTests: XCTestCase {
         XCTAssertEqual(between.daysSinceTerm + between.daysUntilNextTerm, beforeDongZhi.daysSinceTerm + 1)
     }
 
+    func testSupportedYearRangeIsTheGregorianSpanWeCanRender() {
+        XCTAssertEqual(Almanac.minimumYear, 1900)
+        XCTAssertEqual(Almanac.maximumYear, 2100)
+        XCTAssertTrue(Almanac.supports(year: 1900))
+        XCTAssertTrue(Almanac.supports(year: 2026))
+        XCTAssertTrue(Almanac.supports(year: 2035))
+        XCTAssertTrue(Almanac.supports(year: 2100))
+        XCTAssertFalse(Almanac.supports(year: 1899))
+        XCTAssertFalse(Almanac.supports(year: 1600))
+        XCTAssertFalse(Almanac.supports(year: 2101))
+    }
+
+    func testEdgeMonthsRenderLunarDatesAndSolarTerms() {
+        let january1900 = Almanac.month(year: 1900, month: 1)
+        XCTAssertEqual(january1900.days.count, 31)
+        let december1900 = Almanac.month(year: 1900, month: 12)
+        XCTAssertEqual(december1900.days.count, 31)
+        let february1900 = Almanac.month(year: 1900, month: 2)
+        XCTAssertEqual(february1900.days.count, 28)
+        let august2035 = Almanac.month(year: 2035, month: 8)
+        XCTAssertEqual(august2035.days.count, 31)
+        let december2100 = Almanac.month(year: 2100, month: 12)
+        XCTAssertEqual(december2100.days.count, 31)
+
+        for page in [january1900, december1900, august2035, december2100] {
+            let first = page.days[0]
+            let last = page.days[page.days.count - 1]
+            for day in [first, last] {
+                XCTAssertFalse(day.lunarLine.isEmpty, "\(day.date)")
+                XCTAssertFalse(day.ganZhiLine.isEmpty, "\(day.date)")
+                XCTAssertFalse(day.currentTerm.term.name.isEmpty, "\(day.date)")
+                XCTAssertGreaterThan(day.daysUntilNextTerm, 0, "\(day.date)")
+            }
+        }
+        XCTAssertEqual(august2035.year, 2035)
+        XCTAssertEqual(august2035.month, 8)
+    }
+
     func testDaXue2026AndTheIntervalDayBeforeIt() {
         let daxue = Almanac.day(year: 2026, month: 12, day: 7)
         XCTAssertEqual(daxue.todayTerm?.term, .daxue)

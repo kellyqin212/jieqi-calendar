@@ -15,10 +15,13 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
         monthTab.tap()
 
-        let title = app.staticTexts["month-title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(title.label, "2026年6月")
-        XCTAssertFalse(title.label.contains(","))
+        let year = app.buttons["month-year-menu"]
+        let month = app.buttons["month-month-menu"]
+        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        XCTAssertEqual(year.label, "2026年")
+        XCTAssertEqual(month.label, "6月")
+        XCTAssertFalse(year.label.contains(","))
+        XCTAssertFalse(app.buttons["month-back-to-today"].exists)
 
         let day = app.buttons["month-day-2026-6-21"]
         XCTAssertTrue(day.waitForExistence(timeout: 5))
@@ -61,9 +64,52 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertTrue(until.label.contains("大雪"))
 
         monthTab.tap()
-        let title = app.staticTexts["month-title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
-        XCTAssertEqual(title.label, "2026年12月")
+        let year = app.buttons["month-year-menu"]
+        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        XCTAssertEqual(year.label, "2026年")
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "12月")
+        XCTAssertFalse(app.buttons["month-back-to-today"].exists)
+    }
+
+    func testYearAndMonthMenusJumpWithoutPaging() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fixed-date", "2026-06-21"]
+        app.launch()
+        let monthTab = app.tabBars.buttons["月历"]
+        if !monthTab.waitForExistence(timeout: 8) {
+            app.terminate()
+            app.launch()
+        }
+        XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
+        monthTab.tap()
+
+        let yearMenu = app.buttons["month-year-menu"]
+        XCTAssertTrue(yearMenu.waitForExistence(timeout: 5))
+        yearMenu.tap()
+        let currentYear = app.buttons["year-option-2026"]
+        XCTAssertTrue(currentYear.waitForExistence(timeout: 5))
+        app.buttons["year-option-2027"].tap()
+        XCTAssertEqual(yearMenu.label, "2027年")
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "6月")
+        let back = app.buttons["month-back-to-today"]
+        XCTAssertTrue(back.waitForExistence(timeout: 3))
+
+        app.buttons["month-month-menu"].tap()
+        let august = app.buttons["month-option-8"]
+        XCTAssertTrue(august.waitForExistence(timeout: 5))
+        august.tap()
+        XCTAssertEqual(yearMenu.label, "2027年")
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "8月")
+
+        app.buttons["下个月"].tap()
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "9月")
+        app.buttons["上个月"].tap()
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "8月")
+
+        back.tap()
+        XCTAssertEqual(yearMenu.label, "2026年")
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "6月")
+        XCTAssertFalse(app.buttons["month-back-to-today"].exists)
     }
 
     /// 在屏幕中部横拖，避开顶上的返回和底下的标签栏。向左是下一天。
