@@ -13,6 +13,10 @@ private struct OpenQuoteKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct ScrollAboutToEndKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var almanacNow: Date {
         get { self[AlmanacNowKey.self] }
@@ -27,6 +31,11 @@ extension EnvironmentValues {
     var openQuoteOnLaunch: Bool {
         get { self[OpenQuoteKey.self] }
         set { self[OpenQuoteKey.self] = newValue }
+    }
+
+    var scrollAboutToEnd: Bool {
+        get { self[ScrollAboutToEndKey.self] }
+        set { self[ScrollAboutToEndKey.self] = newValue }
     }
 }
 
@@ -54,6 +63,7 @@ struct LaunchConfiguration {
     var monthJumpMonth: Int?
     var openIntro: Bool
     var openQuote: Bool
+    var scrollAboutToEnd: Bool
 
     static func load() -> LaunchConfiguration {
         let arguments = ProcessInfo.processInfo.arguments
@@ -68,7 +78,8 @@ struct LaunchConfiguration {
             monthJumpYear: jump?.year,
             monthJumpMonth: jump?.month,
             openIntro: arguments.contains("-open-intro"),
-            openQuote: arguments.contains("-open-quote")
+            openQuote: arguments.contains("-open-quote"),
+            scrollAboutToEnd: arguments.contains("-scroll-about-end")
         )
     }
 
