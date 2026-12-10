@@ -79,4 +79,7 @@ jobs:
             screenshots/interval-wang.png
             screenshots/interval-xiaxian.png
             screenshots/interval-quote.png
+            screenshots/chuxi.png
+            screenshots/se-chuxi.png
+            screenshots/widgets-chuxi.png
           if-no-files-found: error

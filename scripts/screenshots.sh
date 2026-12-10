@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the unsigned simulator app and save screenshots.
 # Today, the solar-term detail, the month, about, and the widgets use 2026-06-21 (夏至).
-# The festival screen uses 2026-02-17 (春节).
+# The festival screen uses 2026-02-17 (春节). chuxi.png is 2026-02-16 (除夕).
 # dongzhi.png is 2026-12-22. between.png is 2026-12-25, between 冬至 and 小寒.
 # month.png is the month header closed. month-year-menu.png and month-month-menu.png
 # open those menus. month-2035-08.png jumps to August 2035 and shows 回到今天.
@@ -162,6 +162,8 @@ prepare_simulator "${PHONE}"
 launch_and_shot "${PHONE}" home "${ROOT}/screenshots/home.png" 15 2026-06-21
 launch_and_shot "${PHONE}" term "${ROOT}/screenshots/term.png" 8 2026-06-21
 launch_and_shot "${PHONE}" festival "${ROOT}/screenshots/festival.png" 8 2026-02-17
+launch_tabs "${PHONE}" "${ROOT}/screenshots/chuxi.png" 8 2026-02-16
+launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/widgets-chuxi.png" 5 2026-02-16
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month.png" 5 2026-06-21
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-year-menu.png" 6 2026-06-21 year
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-month-menu.png" 6 2026-06-21 month
@@ -194,6 +196,7 @@ xcrun simctl ui "${PHONE}" appearance light
 xcrun simctl shutdown "${PHONE}" || true
 
 prepare_simulator "${SE}"
+launch_tabs "${SE}" "${ROOT}/screenshots/se-chuxi.png" 12 2026-02-16
 capture_tab_set "${SE}" se 12
 xcrun simctl shutdown "${SE}" || true
 
@@ -203,6 +206,7 @@ xcrun simctl shutdown "${MAX}" || true
 
 required=(
   home term festival month about widgets dongzhi between
+  chuxi widgets-chuxi se-chuxi
   month-year-menu month-month-menu month-2035-08
   intro-lichun intro-qingming intro-daxue intro-zhongqiu intro-yuanxiao intro-beifangxiaonian
   intro-qingming-detail intro-zhongqiu-detail
