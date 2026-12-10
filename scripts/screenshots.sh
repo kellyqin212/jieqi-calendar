@@ -108,6 +108,7 @@ launch_and_shot() {
   local jump="${7:-}"
   local open_intro="${8:-}"
   local open_quote="${9:-}"
+  local scroll_about="${10:-}"
   local -a args=(-screenshot "${screen}" -fixed-date "${date}")
   if [ -n "${menu}" ]; then
     args+=(-month-menu "${menu}")
@@ -120,6 +121,9 @@ launch_and_shot() {
   fi
   if [ -n "${open_quote}" ]; then
     args+=(-open-quote)
+  fi
+  if [ -n "${scroll_about}" ]; then
+    args+=(-scroll-about-end)
   fi
   xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
   if ! xcrun simctl launch "${udid}" app.suishi.calendar "${args[@]}"; then
@@ -169,6 +173,7 @@ launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-year-menu.png" 6 202
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-month-menu.png" 6 2026-06-21 month
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-2035-08.png" 5 2026-06-21 "" 2035-08
 launch_and_shot "${PHONE}" about "${ROOT}/screenshots/about.png" 5 2026-06-21
+launch_and_shot "${PHONE}" about "${ROOT}/screenshots/about-bottom.png" 5 2026-06-21 "" "" "" "" scroll
 launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/widgets.png" 5 2026-06-21
 launch_and_shot "${PHONE}" dongzhi "${ROOT}/screenshots/dongzhi.png" 8 2026-12-22
 launch_and_shot "${PHONE}" between "${ROOT}/screenshots/between.png" 6 2026-12-25
@@ -205,7 +210,7 @@ capture_tab_set "${MAX}" max 12
 xcrun simctl shutdown "${MAX}" || true
 
 required=(
-  home term festival month about widgets dongzhi between
+  home term festival month about about-bottom widgets dongzhi between
   chuxi widgets-chuxi se-chuxi
   month-year-menu month-month-menu month-2035-08
   intro-lichun intro-qingming intro-daxue intro-zhongqiu intro-yuanxiao intro-beifangxiaonian
