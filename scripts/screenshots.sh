@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the unsigned simulator app and save screenshots.
 # Today, the solar-term detail, the month, about, and the widgets use 2026-06-21 (夏至).
-# The festival screen uses 2026-02-17 (春节).
+# The festival screen uses 2026-02-17 (春节). chuxi.png is 2026-02-16 (除夕).
 # dongzhi.png is 2026-12-22. between.png is 2026-12-25, between 冬至 and 小寒.
 # month.png is the month header closed. month-year-menu.png and month-month-menu.png
 # open those menus. month-2035-08.png jumps to August 2035 and shows 回到今天.
@@ -107,6 +107,7 @@ launch_and_shot() {
   local menu="${6:-}"
   local jump="${7:-}"
   local open_intro="${8:-}"
+  local open_quote="${9:-}"
   local -a args=(-screenshot "${screen}" -fixed-date "${date}")
   if [ -n "${menu}" ]; then
     args+=(-month-menu "${menu}")
@@ -116,6 +117,9 @@ launch_and_shot() {
   fi
   if [ -n "${open_intro}" ]; then
     args+=(-open-intro)
+  fi
+  if [ -n "${open_quote}" ]; then
+    args+=(-open-quote)
   fi
   xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
   if ! xcrun simctl launch "${udid}" app.suishi.calendar "${args[@]}"; then
@@ -158,6 +162,8 @@ prepare_simulator "${PHONE}"
 launch_and_shot "${PHONE}" home "${ROOT}/screenshots/home.png" 15 2026-06-21
 launch_and_shot "${PHONE}" term "${ROOT}/screenshots/term.png" 8 2026-06-21
 launch_and_shot "${PHONE}" festival "${ROOT}/screenshots/festival.png" 8 2026-02-17
+launch_tabs "${PHONE}" "${ROOT}/screenshots/chuxi.png" 8 2026-02-16
+launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/widgets-chuxi.png" 5 2026-02-16
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month.png" 5 2026-06-21
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-year-menu.png" 6 2026-06-21 year
 launch_and_shot "${PHONE}" month "${ROOT}/screenshots/month-month-menu.png" 6 2026-06-21 month
@@ -174,6 +180,11 @@ launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-yuanxiao.png" 6 2026-03-03
 launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-beifangxiaonian.png" 6 2027-01-30
 launch_and_shot "${PHONE}" home "${ROOT}/screenshots/intro-qingming-detail.png" 6 2026-04-05 "" "" open
 launch_and_shot "${PHONE}" home "${ROOT}/screenshots/intro-zhongqiu-detail.png" 6 2026-09-25 "" "" open
+launch_tabs "${PHONE}" "${ROOT}/screenshots/interval-shuo.png" 6 2026-03-19
+launch_tabs "${PHONE}" "${ROOT}/screenshots/interval-shangxian.png" 6 2026-03-26
+launch_tabs "${PHONE}" "${ROOT}/screenshots/interval-wang.png" 6 2026-04-02
+launch_tabs "${PHONE}" "${ROOT}/screenshots/interval-xiaxian.png" 6 2026-04-10
+launch_and_shot "${PHONE}" home "${ROOT}/screenshots/interval-quote.png" 6 2026-03-19 "" "" "" quote
 capture_tab_set "${PHONE}" phone 8
 xcrun simctl ui "${PHONE}" appearance dark
 launch_tabs "${PHONE}" "${ROOT}/screenshots/dark-beifangxiaonian.png" 6 2027-01-30
@@ -185,6 +196,7 @@ xcrun simctl ui "${PHONE}" appearance light
 xcrun simctl shutdown "${PHONE}" || true
 
 prepare_simulator "${SE}"
+launch_tabs "${SE}" "${ROOT}/screenshots/se-chuxi.png" 12 2026-02-16
 capture_tab_set "${SE}" se 12
 xcrun simctl shutdown "${SE}" || true
 
@@ -194,9 +206,11 @@ xcrun simctl shutdown "${MAX}" || true
 
 required=(
   home term festival month about widgets dongzhi between
+  chuxi widgets-chuxi se-chuxi
   month-year-menu month-month-menu month-2035-08
   intro-lichun intro-qingming intro-daxue intro-zhongqiu intro-yuanxiao intro-beifangxiaonian
   intro-qingming-detail intro-zhongqiu-detail
+  interval-shuo interval-shangxian interval-wang interval-xiaxian interval-quote
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
 )
 for prefix in phone se max; do

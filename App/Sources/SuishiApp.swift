@@ -9,6 +9,10 @@ private struct OpenIntroKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct OpenQuoteKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var almanacNow: Date {
         get { self[AlmanacNowKey.self] }
@@ -18,6 +22,11 @@ extension EnvironmentValues {
     var openIntroOnLaunch: Bool {
         get { self[OpenIntroKey.self] }
         set { self[OpenIntroKey.self] = newValue }
+    }
+
+    var openQuoteOnLaunch: Bool {
+        get { self[OpenQuoteKey.self] }
+        set { self[OpenQuoteKey.self] = newValue }
     }
 }
 
@@ -44,6 +53,7 @@ struct LaunchConfiguration {
     var monthJumpYear: Int?
     var monthJumpMonth: Int?
     var openIntro: Bool
+    var openQuote: Bool
 
     static func load() -> LaunchConfiguration {
         let arguments = ProcessInfo.processInfo.arguments
@@ -57,7 +67,8 @@ struct LaunchConfiguration {
             monthMenu: menu,
             monthJumpYear: jump?.year,
             monthJumpMonth: jump?.month,
-            openIntro: arguments.contains("-open-intro")
+            openIntro: arguments.contains("-open-intro"),
+            openQuote: arguments.contains("-open-quote")
         )
     }
 

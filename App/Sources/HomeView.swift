@@ -81,6 +81,7 @@ struct DayPageView: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openIntroOnLaunch) private var openIntroOnLaunch
+    @Environment(\.openQuoteOnLaunch) private var openQuoteOnLaunch
     @State private var activeSheet: DaySheet?
 
     var body: some View {
@@ -123,11 +124,15 @@ struct DayPageView: View {
                 if let intro = day.pageIntro {
                     IntroSheet(title: intro.title, detail: intro.detail)
                 }
+            case .quote:
+                QuoteSheet(quote: DailyQuotes.quote(on: day.date))
             }
         }
         .onAppear {
             if openIntroOnLaunch, day.pageIntro != nil {
                 activeSheet = .intro
+            } else if openQuoteOnLaunch, !day.presentsOwnPlate {
+                activeSheet = .quote
             }
         }
     }
@@ -267,6 +272,56 @@ struct DayPageView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(day.intervalLine)
             .accessibilityIdentifier("until-next-term")
+            intervalExtras
+        }
+    }
+
+    private var intervalExtras: some View {
+        let phase = MoonPhase.of(lunarDay: day.lunarDay)
+        let quote = DailyQuotes.quote(on: day.date)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                MoonDisc(lunarDay: day.lunarDay)
+                    .frame(width: 54, height: 54)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("月相")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.secondary(scheme))
+                    Text(phase.rawValue)
+                        .font(.custom(Theme.serif, size: 20))
+                        .foregroundStyle(Theme.ink(scheme))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 18)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("moon-phase")
+            .accessibilityLabel("月相 \(phase.rawValue)")
+
+            Button {
+                activeSheet = .quote
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("每日一句")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.secondary(scheme))
+                    Text("「\(quote.text)」")
+                        .font(.custom(Theme.serif, size: 18))
+                        .foregroundStyle(Theme.ink(scheme))
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                    Text("—\(quote.source)")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.secondary(scheme))
+                        .lineLimit(2)
+                }
+                .padding(.top, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("daily-quote")
         }
     }
 }
@@ -390,6 +445,7 @@ struct TermDetailContent: View {
 private enum DaySheet: Identifiable {
     case term
     case intro
+    case quote
 
     var id: Self { self }
 }
@@ -407,6 +463,38 @@ struct IntroSheet: View {
                     .font(.system(size: 17))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("intro-detail")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .background(Theme.paperLight)
+        .foregroundStyle(Theme.ink)
+        .preferredColorScheme(.light)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.paperLight)
+        .presentationDragIndicator(.visible)
+    }
+}
+
+struct QuoteSheet: View {
+    let quote: DailyQuote
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("每日一句")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.inkSoft)
+                Text(quote.text)
+                    .font(.custom(Theme.serif, size: 28))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(quote.source)
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.inkSoft)
+                Text(quote.explanation)
+                    .font(.system(size: 17))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("quote-detail")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
