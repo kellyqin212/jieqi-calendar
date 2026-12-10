@@ -106,12 +106,16 @@ launch_and_shot() {
   local date="$5"
   local menu="${6:-}"
   local jump="${7:-}"
+  local open_intro="${8:-}"
   local -a args=(-screenshot "${screen}" -fixed-date "${date}")
   if [ -n "${menu}" ]; then
     args+=(-month-menu "${menu}")
   fi
   if [ -n "${jump}" ]; then
     args+=(-month-jump "${jump}")
+  fi
+  if [ -n "${open_intro}" ]; then
+    args+=(-open-intro)
   fi
   xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
   if ! xcrun simctl launch "${udid}" app.suishi.calendar "${args[@]}"; then
@@ -162,6 +166,14 @@ launch_and_shot "${PHONE}" about "${ROOT}/screenshots/about.png" 5 2026-06-21
 launch_and_shot "${PHONE}" widgets "${ROOT}/screenshots/widgets.png" 5 2026-06-21
 launch_and_shot "${PHONE}" dongzhi "${ROOT}/screenshots/dongzhi.png" 8 2026-12-22
 launch_and_shot "${PHONE}" between "${ROOT}/screenshots/between.png" 6 2026-12-25
+launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-lichun.png" 6 2026-02-04
+launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-qingming.png" 6 2026-04-05
+launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-daxue.png" 6 2026-12-07
+launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-zhongqiu.png" 6 2026-09-25
+launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-yuanxiao.png" 6 2026-03-03
+launch_tabs "${PHONE}" "${ROOT}/screenshots/intro-beifangxiaonian.png" 6 2027-01-30
+launch_and_shot "${PHONE}" home "${ROOT}/screenshots/intro-qingming-detail.png" 6 2026-04-05 "" "" open
+launch_and_shot "${PHONE}" home "${ROOT}/screenshots/intro-zhongqiu-detail.png" 6 2026-09-25 "" "" open
 capture_tab_set "${PHONE}" phone 8
 xcrun simctl ui "${PHONE}" appearance dark
 launch_tabs "${PHONE}" "${ROOT}/screenshots/dark-beifangxiaonian.png" 6 2027-01-30
@@ -183,6 +195,8 @@ xcrun simctl shutdown "${MAX}" || true
 required=(
   home term festival month about widgets dongzhi between
   month-year-menu month-month-menu month-2035-08
+  intro-lichun intro-qingming intro-daxue intro-zhongqiu intro-yuanxiao intro-beifangxiaonian
+  intro-qingming-detail intro-zhongqiu-detail
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
 )
 for prefix in phone se max; do

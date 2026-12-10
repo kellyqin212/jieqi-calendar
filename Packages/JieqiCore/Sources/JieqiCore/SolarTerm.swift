@@ -60,57 +60,9 @@ public enum SolarTerm: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 自撰的短说明，只讲物候，不讲宜忌。
-    public var summary: String {
-        switch self {
-        case .lichun:
-            return "东风解冻，白昼开始变长。农事上把这一天当作春天的起点。"
-        case .yushui:
-            return "降水渐渐变多，雪渐渐变少。泥土返潮，草木开始返青。"
-        case .jingzhe:
-            return "春雷渐起，蛰伏的虫子开始活动。桃花、杏花陆续开放。"
-        case .chunfen:
-            return "昼夜几乎等长。燕子往北飞来，春耕进入忙的时候。"
-        case .qingming:
-            return "气清景明，草木已经长深。这一天既是节气，也是踏青与祭扫的传统节日。"
-        case .guyu:
-            return "雨水够用，谷物可以下种生长。牡丹开放，春茶也到了采摘的时候。"
-        case .lixia:
-            return "夏天从这里算起。蛙声变密，地里的作物进入旺长。"
-        case .xiaoman:
-            return "籽粒开始饱满，但还没有成熟。江河的水量也渐渐上来。"
-        case .mangzhong:
-            return "有芒的作物要收，晚茬也要赶着种。梅雨常常落在这一段。"
-        case .xiazhi:
-            return "这一天白昼最长。暑热还要继续积着，荷花开了，蝉也叫得密了。"
-        case .xiaoshu:
-            return "天已经热，却还没到最热。人们开始找阴凉、避开正午。"
-        case .dashu:
-            return "一年里最热的一段。雷阵雨多，草木长得最盛。"
-        case .liqiu:
-            return "秋天的起点。暑气还没散完，只是早晨开始有一点凉。"
-        case .chushu:
-            return "暑气渐渐停住。早稻成熟，天色变得高一些、爽一些。"
-        case .bailu:
-            return "夜里的水汽会凝成露。天气转凉，候鸟开始往南飞。"
-        case .qiufen:
-            return "昼夜再次差不多一样长。此后夜比昼长，秋收展开。"
-        case .hanlu:
-            return "露水更凉。大雁南飞，菊花开始开放。"
-        case .shuangjiang:
-            return "清晨可以见到初霜。草木由绿转黄，农事转向收藏。"
-        case .lidong:
-            return "冬天从这里算起。水开始结冰，田里转入修整和收藏。"
-        case .xiaoxue:
-            return "开始下雪，雪通常还不大。天气阴冷，家里忙着腌菜、储藏。"
-        case .daxue:
-            return "雪量增多。河面渐渐封冻，草木大都进入休眠。"
-        case .dongzhi:
-            return "这一天白昼最短。古人把冬至看得很重，此后白昼会一天天变长。"
-        case .xiaohan:
-            return "天气已经很冷，还没到最冷。南方的早梅陆续开放。"
-        case .dahan:
-            return "一年里最冷的一段。冰厚土硬，离下一次立春已经不远。"
-        }
-    }
+    /// 约四十字到七十字的短说明，只讲时令，不讲宜忌。
+    public var summary: String { Introductions.summary(for: self) }
+
+    /// 一百五十字以上的详文，含三候与习俗。
+    public var detail: String { Introductions.detail(for: self) }
 }

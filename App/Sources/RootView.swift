@@ -34,6 +34,7 @@ struct RootView: View {
             }
         }
         .environment(\.almanacNow, launch.now)
+        .environment(\.openIntroOnLaunch, launch.openIntro)
         .environmentObject(purchases)
     }
 }

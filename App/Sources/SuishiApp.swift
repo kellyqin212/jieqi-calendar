@@ -5,10 +5,19 @@ private struct AlmanacNowKey: EnvironmentKey {
     static let defaultValue = Date()
 }
 
+private struct OpenIntroKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var almanacNow: Date {
         get { self[AlmanacNowKey.self] }
         set { self[AlmanacNowKey.self] = newValue }
+    }
+
+    var openIntroOnLaunch: Bool {
+        get { self[OpenIntroKey.self] }
+        set { self[OpenIntroKey.self] = newValue }
     }
 }
 
@@ -34,6 +43,7 @@ struct LaunchConfiguration {
     var monthMenu: MonthMenu?
     var monthJumpYear: Int?
     var monthJumpMonth: Int?
+    var openIntro: Bool
 
     static func load() -> LaunchConfiguration {
         let arguments = ProcessInfo.processInfo.arguments
@@ -46,7 +56,8 @@ struct LaunchConfiguration {
             now: now,
             monthMenu: menu,
             monthJumpYear: jump?.year,
-            monthJumpMonth: jump?.month
+            monthJumpMonth: jump?.month,
+            openIntro: arguments.contains("-open-intro")
         )
     }
 

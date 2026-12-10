@@ -66,4 +66,12 @@ jobs:
             screenshots/dark-between.png
             screenshots/dark-month.png
             screenshots/dark-widgets.png
+            screenshots/intro-lichun.png
+            screenshots/intro-qingming.png
+            screenshots/intro-daxue.png
+            screenshots/intro-zhongqiu.png
+            screenshots/intro-yuanxiao.png
+            screenshots/intro-beifangxiaonian.png
+            screenshots/intro-qingming-detail.png
+            screenshots/intro-zhongqiu-detail.png
           if-no-files-found: error
