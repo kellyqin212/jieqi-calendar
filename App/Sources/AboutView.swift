@@ -3,7 +3,7 @@ import JieqiCore
 
 struct AboutView: View {
     @Environment(\.colorScheme) private var scheme
-    @EnvironmentObject private var purchases: PurchaseManager
+    @Environment(\.scrollAboutToEnd) private var scrollAboutToEnd
 
     var body: some View {
         NavigationStack {
@@ -47,21 +47,6 @@ struct AboutView: View {
                             .foregroundStyle(Theme.secondary(scheme))
                     }
 
-                    section(title: "第二套主题") {
-                        Text(AppCopy.purchaseNote)
-                        Text(purchases.message)
-                        if purchases.isUnlocked {
-                            Text("此设备的测试环境已解锁。正式插画尚未替换。")
-                                .foregroundStyle(Theme.cinnabar(scheme))
-                        }
-                        Button(purchases.isUnlocked ? "已解锁（测试）" : "用本地配置购买") {
-                            Task { await purchases.purchase() }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.cinnabar)
-                        .disabled(purchases.product == nil || purchases.isUnlocked)
-                    }
-
                     Text("版本 \(version)")
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondary(scheme))
@@ -70,10 +55,10 @@ struct AboutView: View {
                 .foregroundStyle(Theme.ink(scheme))
                 .padding(24)
             }
+            .defaultScrollAnchor(scrollAboutToEnd ? .bottom : .top)
             .background(Theme.paper(scheme))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear { purchases.startIfNeeded() }
         }
     }
 
