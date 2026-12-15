@@ -206,7 +206,14 @@ capture_tab_set "${SE}" se 12
 xcrun simctl shutdown "${SE}" || true
 
 prepare_simulator "${MAX}"
-capture_tab_set "${MAX}" max 12
+xcrun simctl ui "${MAX}" appearance light
+# App Store 6.9 英寸要求 1320×2868。日期和入口与已有小图一致，状态栏沿用上面的 9:41。
+launch_tabs "${MAX}" "${ROOT}/screenshots/store-1-lichun.png" 12 2026-02-04
+launch_tabs "${MAX}" "${ROOT}/screenshots/store-2-chuxi.png" 8 2026-02-16
+launch_tabs "${MAX}" "${ROOT}/screenshots/store-3-wang.png" 8 2026-04-02
+launch_and_shot "${MAX}" month "${ROOT}/screenshots/store-4-month.png" 6 2026-06-21
+launch_and_shot "${MAX}" widgets "${ROOT}/screenshots/store-5-widgets.png" 6 2026-06-21
+capture_tab_set "${MAX}" max 8
 xcrun simctl shutdown "${MAX}" || true
 
 required=(
@@ -217,6 +224,7 @@ required=(
   intro-qingming-detail intro-zhongqiu-detail
   interval-shuo interval-shangxian interval-wang interval-xiaxian interval-quote
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
+  store-1-lichun store-2-chuxi store-3-wang store-4-month store-5-widgets
 )
 for prefix in phone se max; do
   for page in beifangxiaonian yushui yuanxiao dongzhi between; do
@@ -226,6 +234,15 @@ done
 for name in "${required[@]}"; do
   if [ ! -s "${ROOT}/screenshots/${name}.png" ]; then
     echo "Missing screenshots/${name}.png" >&2
+    exit 1
+  fi
+done
+for name in store-1-lichun store-2-chuxi store-3-wang store-4-month store-5-widgets; do
+  width="$(sips -g pixelWidth "${ROOT}/screenshots/${name}.png" | awk '/pixelWidth/ {print $2}')"
+  height="$(sips -g pixelHeight "${ROOT}/screenshots/${name}.png" | awk '/pixelHeight/ {print $2}')"
+  echo "${name}.png ${width}x${height}"
+  if [ "${width}" != "1320" ] || [ "${height}" != "2868" ]; then
+    echo "${name}.png is ${width}x${height}, expected 1320x2868" >&2
     exit 1
   fi
 done
