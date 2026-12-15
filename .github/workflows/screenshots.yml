@@ -83,4 +83,9 @@ jobs:
             screenshots/chuxi.png
             screenshots/se-chuxi.png
             screenshots/widgets-chuxi.png
+            screenshots/store-1-lichun.png
+            screenshots/store-2-chuxi.png
+            screenshots/store-3-wang.png
+            screenshots/store-4-month.png
+            screenshots/store-5-widgets.png
           if-no-files-found: error

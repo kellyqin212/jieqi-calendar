@@ -10,7 +10,8 @@ groups = {
     # 6.1 英寸。名字要完全相等，避免配到 Pro / Plus。
     "phone": ["iPhone 16", "iPhone 15", "iPhone 14", "iPhone 17"],
     "se": ["iPhone SE (3rd generation)", "iPhone SE (2nd generation)", "iPhone 16e"],
-    "max": ["iPhone 16 Pro Max", "iPhone 15 Pro Max", "iPhone 14 Pro Max", "iPhone 17 Pro Max"],
+    # 6.9 英寸是 1320×2868。先选 16 / 17 Pro Max，避免落到 6.7 英寸。
+    "max": ["iPhone 16 Pro Max", "iPhone 17 Pro Max", "iPhone 15 Pro Max", "iPhone 14 Pro Max"],
 }
 preferred = groups.get(kind, groups["phone"])
 
