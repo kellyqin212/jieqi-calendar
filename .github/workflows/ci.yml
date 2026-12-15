@@ -44,6 +44,19 @@ jobs:
             -derivedDataPath build/DerivedData \
             -skipMacroValidation \
             -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+          CODE_SIGNING_ALLOWED=NO \
+          CODE_SIGNING_REQUIRED=NO \
+          CODE_SIGN_IDENTITY=""
+          APP="$(find build/DerivedData/Build/Products -type d -name 'Suishi.app' -path '*iphonesimulator*' -print -quit)"
+          WIDGET="$(find "${APP}/PlugIns" -type d -name 'SuishiWidget.appex' -print -quit)"
+          echo "App Info.plist:"
+          plutil -p "${APP}/Info.plist" | awk '/UIDeviceFamily/,/\]/'
+          echo "Widget Info.plist:"
+          plutil -p "${WIDGET}/Info.plist" | awk '/UIDeviceFamily/,/\]/'
+          app_family="$(plutil -extract UIDeviceFamily json -o - "${APP}/Info.plist")"
+          widget_family="$(plutil -extract UIDeviceFamily json -o - "${WIDGET}/Info.plist")"
+          echo "UIDeviceFamily app=${app_family} widget=${widget_family}"
+          if [ "${app_family}" != "[1]" ] || [ "${widget_family}" != "[1]" ]; then
+            echo "Expected UIDeviceFamily [1] for the app and the widget." >&2
+            exit 1
+          fi
