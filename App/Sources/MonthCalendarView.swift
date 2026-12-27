@@ -78,7 +78,10 @@ struct MonthCalendarView: View {
             VStack(spacing: 12) {
                 header
                 weekdayHeader
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.flexible(), spacing: horizontalSizeClass == .regular ? 8 : 5), count: 7),
+                    spacing: horizontalSizeClass == .regular ? 8 : 6
+                ) {
                     ForEach(page.cells) { cell in
                         dayButton(cell)
                     }
@@ -350,10 +353,37 @@ struct MonthCalendarView: View {
             }
         }
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isToday ? Theme.cinnabar.opacity(0.12) : (isSelected ? Theme.ink.opacity(0.05) : Color.clear))
+            RoundedRectangle(cornerRadius: cellCorner, style: .continuous)
+                .fill(cellFill(cell: cell, duty: duty))
         )
-        .opacity(cell.inMonth ? 1 : 0.92)
+        .overlay(
+            RoundedRectangle(cornerRadius: cellCorner, style: .continuous)
+                .stroke(cellStroke(isToday: isToday, isSelected: isSelected), lineWidth: isToday ? 1.6 : 1)
+        )
+        .opacity(cell.inMonth ? 1 : 0.88)
+    }
+
+    private var cellCorner: CGFloat {
+        horizontalSizeClass == .regular ? 10 : 8
+    }
+
+    /// 当月格子按工作安排铺底。邻月日期保持宣纸原底，避免和当月抢视线。
+    private func cellFill(cell: MonthCell, duty: DayDuty) -> Color {
+        guard cell.inMonth else { return Color.clear }
+        switch duty {
+        case .workday, .makeupWorkday:
+            return Color.clear
+        case .restDay:
+            return Theme.weekendWash(scheme)
+        case .officialHoliday:
+            return Theme.holidayWash(scheme)
+        }
+    }
+
+    private func cellStroke(isToday: Bool, isSelected: Bool) -> Color {
+        if isToday { return Theme.cinnabar(scheme) }
+        if isSelected { return Theme.ink(scheme).opacity(0.42) }
+        return Color.clear
     }
 
     private func dayNumberColor(cell: MonthCell, duty: DayDuty, isToday: Bool) -> Color {
@@ -413,10 +443,9 @@ struct MonthCalendarView: View {
             Label("节日", systemImage: "circle.fill")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.cinnabar(scheme))
+            legendSwatch(Theme.weekendWash(scheme), title: "周末")
             if holidays.resolvedRegion != .none {
-                Text("休")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.restInk(scheme))
+                legendSwatch(Theme.holidayWash(scheme), title: "休")
             }
             if holidays.resolvedRegion == .mainland || holidays.resolvedRegion == .taiwan {
                 Text("班")
@@ -427,6 +456,21 @@ struct MonthCalendarView: View {
         }
         .padding(.top, 4)
         .labelStyle(LegendLabelStyle())
+    }
+
+    private func legendSwatch(_ color: Color, title: String) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(color)
+                .frame(width: 12, height: 12)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .stroke(Theme.ink.opacity(0.12), lineWidth: 0.5)
+                )
+            Text(title)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.secondary(scheme))
+        }
     }
 
     private func canShift(by months: Int) -> Bool {
