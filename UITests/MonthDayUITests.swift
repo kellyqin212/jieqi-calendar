@@ -5,12 +5,11 @@ final class MonthDayUITests: XCTestCase {
     func testTappingAMonthDayOpensItAndSwipeChangesTheDay() {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-06-21"]
-        app.launch()
+        launch(app)
         let monthTab = app.tabBars.buttons["月历"]
         if !monthTab.waitForExistence(timeout: 8) {
             // The simulator sometimes drops the first launch before the tab bar appears.
-            app.terminate()
-            app.launch()
+            launch(app)
         }
         XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
         monthTab.tap()
@@ -51,12 +50,11 @@ final class MonthDayUITests: XCTestCase {
         app.launchArguments = ["-fixed-date", "2026-12-05"]
         XCUIDevice.shared.appearance = .dark
         defer { XCUIDevice.shared.appearance = .light }
-        app.launch()
+        launch(app)
 
         let monthTab = app.tabBars.buttons["月历"]
         if !monthTab.waitForExistence(timeout: 8) {
-            app.terminate()
-            app.launch()
+            launch(app)
         }
         XCTAssertTrue(app.staticTexts["2026年12月5日"].waitForExistence(timeout: 10))
         let until = app.buttons["until-next-term"]
@@ -74,11 +72,10 @@ final class MonthDayUITests: XCTestCase {
     func testYearAndMonthMenusJumpWithoutPaging() {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-06-21"]
-        app.launch()
+        launch(app)
         let monthTab = app.tabBars.buttons["月历"]
         if !monthTab.waitForExistence(timeout: 8) {
-            app.terminate()
-            app.launch()
+            launch(app)
         }
         XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
         monthTab.tap()
@@ -115,11 +112,10 @@ final class MonthDayUITests: XCTestCase {
     func testTappingAnAdjacentMonthDaySwitchesTheMonth() {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-06-21"]
-        app.launch()
+        launch(app)
         let monthTab = app.tabBars.buttons["月历"]
         if !monthTab.waitForExistence(timeout: 8) {
-            app.terminate()
-            app.launch()
+            launch(app)
         }
         XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
         monthTab.tap()
@@ -140,11 +136,10 @@ final class MonthDayUITests: XCTestCase {
     func testTermDayIntroOpensAndIntervalDayHasNone() {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-02-04"]
-        app.launch()
+        launch(app)
         let intro = app.buttons["day-intro"]
         if !intro.waitForExistence(timeout: 8) {
-            app.terminate()
-            app.launch()
+            launch(app)
         }
         XCTAssertTrue(intro.waitForExistence(timeout: 10))
         XCTAssertTrue(intro.label.contains("展开"))
@@ -153,11 +148,18 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         XCTAssertTrue(detail.label.contains("东风解冻"))
 
-        app.terminate()
         app.launchArguments = ["-fixed-date", "2026-12-05"]
-        app.launch()
+        launch(app)
         XCTAssertTrue(app.staticTexts["2026年12月5日"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["day-intro"].exists)
+    }
+
+    /// 启动应用。若模拟器没有把进程拉到前台，再启动一次。
+    private func launch(_ app: XCUIApplication) {
+        app.launch()
+        if !app.wait(for: .runningForeground, timeout: 6) {
+            app.launch()
+        }
     }
 
     /// 在屏幕中部横拖，避开顶上的返回和底下的标签栏。向左是下一天。

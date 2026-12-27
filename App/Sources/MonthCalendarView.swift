@@ -84,10 +84,6 @@ struct MonthCalendarView: View {
                     }
                 }
                 .id("\(shown.year)-\(shown.month)")
-                .transition(.asymmetric(
-                    insertion: .move(edge: monthStep > 0 ? .trailing : .leading),
-                    removal: .move(edge: monthStep > 0 ? .leading : .trailing)
-                ))
                 legend
                 selectedSummary
                 DayNotesPanel(date: focusedDay, compact: true)
@@ -301,14 +297,6 @@ struct MonthCalendarView: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, minHeight: cellHeight)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.45).onEnded { _ in
-                selectedDay = day.date
-                if !cell.inMonth, Almanac.supports(year: day.date.year) {
-                    page = YearMonth(date: day.date)
-                }
-            }
-        )
         .accessibilityLabel(accessibilityText(cell))
         .accessibilityHint(cell.inMonth ? "查看这一天" : "转到这一天所属的月份")
         .accessibilityIdentifier("month-day-\(day.date.year)-\(day.date.month)-\(day.date.day)")

@@ -318,13 +318,8 @@ struct DayPageView: View {
 
     private var stackedDayLayout: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .vertical) {
-                paddedTextBlock
-                ScrollView(showsIndicators: false) {
-                    paddedTextBlock
-                }
-            }
-            .layoutPriority(1)
+            paddedTextBlock
+                .layoutPriority(1)
             if day.illustrationPinyin.isEmpty {
                 Spacer(minLength: 0)
             } else {

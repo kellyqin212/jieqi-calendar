@@ -22,7 +22,8 @@ xcodegen generate
 PHONE="$(python3 scripts/select-simulator.py phone)"
 SE="$(python3 scripts/select-simulator.py se)"
 MAX="$(python3 scripts/select-simulator.py max)"
-echo "Simulators phone=${PHONE} se=${SE} max=${MAX}"
+IPAD="$(python3 scripts/select-simulator.py ipad)"
+echo "Simulators phone=${PHONE} se=${SE} max=${MAX} ipad=${IPAD}"
 UDID="${PHONE}"
 
 DERIVED="${ROOT}/build/DerivedData"
@@ -209,6 +210,13 @@ prepare_simulator "${MAX}"
 capture_tab_set "${MAX}" max 12
 xcrun simctl shutdown "${MAX}" || true
 
+prepare_simulator "${IPAD}"
+launch_tabs "${IPAD}" "${ROOT}/screenshots/ipad-home.png" 12 2026-06-21
+launch_and_shot "${IPAD}" month "${ROOT}/screenshots/ipad-month.png" 8 2026-06-21
+launch_and_shot "${IPAD}" about "${ROOT}/screenshots/ipad-about.png" 8 2026-06-21
+launch_tabs "${IPAD}" "${ROOT}/screenshots/ipad-between.png" 8 2026-12-25
+xcrun simctl shutdown "${IPAD}" || true
+
 required=(
   home term festival month about about-bottom widgets dongzhi between
   chuxi widgets-chuxi se-chuxi
@@ -217,6 +225,7 @@ required=(
   intro-qingming-detail intro-zhongqiu-detail
   interval-shuo interval-shangxian interval-wang interval-xiaxian interval-quote
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
+  ipad-home ipad-month ipad-about ipad-between
 )
 for prefix in phone se max; do
   for page in beifangxiaonian yushui yuanxiao dongzhi between; do
