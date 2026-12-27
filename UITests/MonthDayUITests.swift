@@ -112,6 +112,31 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertFalse(app.buttons["month-back-to-today"].exists)
     }
 
+    func testTappingAnAdjacentMonthDaySwitchesTheMonth() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fixed-date", "2026-06-21"]
+        app.launch()
+        let monthTab = app.tabBars.buttons["月历"]
+        if !monthTab.waitForExistence(timeout: 8) {
+            app.terminate()
+            app.launch()
+        }
+        XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
+        monthTab.tap()
+
+        app.buttons["month-month-menu"].tap()
+        XCTAssertTrue(app.buttons["month-option-8"].waitForExistence(timeout: 5))
+        app.buttons["month-option-8"].tap()
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "8月")
+
+        let padding = app.buttons["month-day-2026-7-27"]
+        XCTAssertTrue(padding.waitForExistence(timeout: 5))
+        padding.tap()
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "7月")
+        XCTAssertTrue(app.buttons["month-day-2026-7-27"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["2026年7月27日"].exists)
+    }
+
     func testTermDayIntroOpensAndIntervalDayHasNone() {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-02-04"]

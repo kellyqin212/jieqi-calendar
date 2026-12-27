@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     let launch: LaunchConfiguration
     @StateObject private var purchases = PurchaseManager()
+    @StateObject private var notes = NoteLibrary()
 
     var body: some View {
         Group {
@@ -38,5 +39,6 @@ struct RootView: View {
         .environment(\.openQuoteOnLaunch, launch.openQuote)
         .environment(\.scrollAboutToEnd, launch.scrollAboutToEnd)
         .environmentObject(purchases)
+        .environmentObject(notes)
     }
 }

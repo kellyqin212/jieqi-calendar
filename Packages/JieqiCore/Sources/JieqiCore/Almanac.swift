@@ -2,7 +2,7 @@ import Foundation
 import LunarSwift
 
 /// 公历日期，按北京时间的年月日，不带时区换算。
-public struct CivilDate: Equatable, Hashable, CustomStringConvertible {
+public struct CivilDate: Equatable, Hashable, Codable, Comparable, CustomStringConvertible {
     public let year: Int
     public let month: Int
     public let day: Int
@@ -16,6 +16,12 @@ public struct CivilDate: Equatable, Hashable, CustomStringConvertible {
     public var description: String { "\(year)-\(month)-\(day)" }
     public var text: String { "\(year)年\(month)月\(day)日" }
     public var shortText: String { "\(month)月\(day)日" }
+
+    public static func < (lhs: CivilDate, rhs: CivilDate) -> Bool {
+        if lhs.year != rhs.year { return lhs.year < rhs.year }
+        if lhs.month != rhs.month { return lhs.month < rhs.month }
+        return lhs.day < rhs.day
+    }
 }
 
 public struct SolarTermMoment: Equatable, CustomStringConvertible {
@@ -127,12 +133,28 @@ public struct DayDetail: Equatable {
     }
 }
 
+/// 月历格子。`inMonth` 为假时是补齐到完整一周的上月或下月日期。
+public struct MonthCell: Equatable, Identifiable {
+    public var id: CivilDate { day.date }
+    public let day: DayDetail
+    public let inMonth: Bool
+
+    public init(day: DayDetail, inMonth: Bool) {
+        self.day = day
+        self.inMonth = inMonth
+    }
+}
+
 public struct MonthPage: Equatable {
     public let year: Int
     public let month: Int
-    /// 周一列是 0。1 日之前留白的格数。
+    /// 周一列是 0。1 日之前留白的格数。界面改用 `cells` 把这些位置填成上月日期。
     public let leadingBlanks: Int
+    /// 当月最后一日之后，补齐到周末所需的下月天数。
+    public let trailingBlanks: Int
     public let days: [DayDetail]
+    /// 含首尾补齐，长度总是 7 的倍数。
+    public let cells: [MonthCell]
 }
 
 public struct WidgetSnapshot: Equatable {
@@ -239,11 +261,45 @@ public enum Almanac {
             for: date(year: year, month: month, day: 1)
         )?.count ?? 30
         let days = (1...count).map { day(year: year, month: month, day: $0) }
+        let leading = (first.weekday + 5) % 7
+        let occupied = leading + count
+        let trailing = (7 - occupied % 7) % 7
+        var cells: [MonthCell] = []
+        cells.reserveCapacity(occupied + trailing)
+        if leading > 0 {
+            var cursor = adding(days: -leading, to: first.date)
+            for _ in 0..<leading {
+                cells.append(
+                    MonthCell(
+                        day: day(year: cursor.year, month: cursor.month, day: cursor.day),
+                        inMonth: false
+                    )
+                )
+                cursor = adding(days: 1, to: cursor)
+            }
+        }
+        for detail in days {
+            cells.append(MonthCell(day: detail, inMonth: true))
+        }
+        if trailing > 0, let last = days.last {
+            var cursor = adding(days: 1, to: last.date)
+            for _ in 0..<trailing {
+                cells.append(
+                    MonthCell(
+                        day: day(year: cursor.year, month: cursor.month, day: cursor.day),
+                        inMonth: false
+                    )
+                )
+                cursor = adding(days: 1, to: cursor)
+            }
+        }
         return MonthPage(
             year: year,
             month: month,
-            leadingBlanks: (first.weekday + 5) % 7,
-            days: days
+            leadingBlanks: leading,
+            trailingBlanks: trailing,
+            days: days,
+            cells: cells
         )
     }
 
