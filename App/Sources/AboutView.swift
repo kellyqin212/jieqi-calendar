@@ -4,6 +4,7 @@ import JieqiCore
 struct AboutView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scrollAboutToEnd) private var scrollAboutToEnd
+    @EnvironmentObject private var holidays: HolidaySettings
 
     var body: some View {
         NavigationStack {
@@ -40,10 +41,16 @@ struct AboutView: View {
                         }
                     }
 
+                    section(title: "法定节假日地区") {
+                        Text(AppCopy.holidayNote)
+                            .foregroundStyle(Theme.secondary(scheme))
+                        holidayPicker
+                    }
+
                     section(title: "数据") {
                         Text(AppCopy.offline)
                         Text(AppCopy.timeNote)
-                        Text("法定节假日和调休还没有放进这一版。")
+                        Text(AppCopy.notePrivacy)
                             .foregroundStyle(Theme.secondary(scheme))
                     }
 
@@ -54,12 +61,55 @@ struct AboutView: View {
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.ink(scheme))
                 .padding(24)
+                .frame(maxWidth: 680, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .defaultScrollAnchor(scrollAboutToEnd ? .bottom : .top)
             .background(Theme.paper(scheme))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    private var holidayPicker: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(HolidayRegionPreference.allCases) { option in
+                Button {
+                    holidays.preference = option
+                } label: {
+                    HStack {
+                        Text(option.title)
+                            .font(.system(size: 16))
+                            .foregroundStyle(Theme.ink(scheme))
+                        Spacer(minLength: 8)
+                        if holidays.preference == option {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.cinnabar(scheme))
+                        }
+                    }
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("holiday-region-\(option.rawValue)")
+                .accessibilityAddTraits(holidays.preference == option ? AccessibilityTraits.isSelected : [])
+                if option != HolidayRegionPreference.allCases.last {
+                    Divider().overlay(Theme.secondary(scheme).opacity(0.25))
+                }
+            }
+            if holidays.preference == .automatic {
+                Text("当前系统地区对应：\(holidays.systemRegionTitle)")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondary(scheme))
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("holiday-region-resolved")
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .background(Theme.card(scheme))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private func section(title: String, @ViewBuilder content: () -> some View) -> some View {
@@ -72,7 +122,7 @@ struct AboutView: View {
     }
 
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
     }
 }
 

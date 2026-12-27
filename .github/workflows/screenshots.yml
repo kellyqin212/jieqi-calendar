@@ -83,4 +83,8 @@ jobs:
             screenshots/chuxi.png
             screenshots/se-chuxi.png
             screenshots/widgets-chuxi.png
+            screenshots/ipad-home.png
+            screenshots/ipad-month.png
+            screenshots/ipad-about.png
+            screenshots/ipad-between.png
           if-no-files-found: error

@@ -53,10 +53,17 @@ jobs:
           plutil -p "${APP}/Info.plist" | awk '/UIDeviceFamily/,/\]/'
           echo "Widget Info.plist:"
           plutil -p "${WIDGET}/Info.plist" | awk '/UIDeviceFamily/,/\]/'
-          app_family="$(plutil -extract UIDeviceFamily json -o - "${APP}/Info.plist")"
-          widget_family="$(plutil -extract UIDeviceFamily json -o - "${WIDGET}/Info.plist")"
+          app_family="$(plutil -extract UIDeviceFamily json -o - "${APP}/Info.plist" | tr -d '[:space:]')"
+          widget_family="$(plutil -extract UIDeviceFamily json -o - "${WIDGET}/Info.plist" | tr -d '[:space:]')"
           echo "UIDeviceFamily app=${app_family} widget=${widget_family}"
-          if [ "${app_family}" != "[1]" ] || [ "${widget_family}" != "[1]" ]; then
-            echo "Expected UIDeviceFamily [1] for the app and the widget." >&2
+          if [ "${app_family}" != "[1,2]" ] || [ "${widget_family}" != "[1,2]" ]; then
+            echo "Expected UIDeviceFamily [1,2] for the app and the widget." >&2
+            exit 1
+          fi
+          version="$(plutil -extract CFBundleShortVersionString raw -o - "${APP}/Info.plist")"
+          widget_version="$(plutil -extract CFBundleShortVersionString raw -o - "${WIDGET}/Info.plist")"
+          echo "Marketing version app=${version} widget=${widget_version}"
+          if [ "${version}" != "0.2.0" ] || [ "${widget_version}" != "0.2.0" ]; then
+            echo "Expected marketing version 0.2.0 for the app and the widget." >&2
             exit 1
           fi

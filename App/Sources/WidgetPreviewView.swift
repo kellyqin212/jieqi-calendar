@@ -42,6 +42,8 @@ struct WidgetPreviewView: View {
                     )
             }
             .padding(24)
+            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Theme.paperDeep)
         .foregroundStyle(Theme.ink(scheme))

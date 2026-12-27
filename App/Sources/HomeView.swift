@@ -82,29 +82,17 @@ struct DayPageView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openIntroOnLaunch) private var openIntroOnLaunch
     @Environment(\.openQuoteOnLaunch) private var openQuoteOnLaunch
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @EnvironmentObject private var holidays: HolidaySettings
     @State private var activeSheet: DaySheet?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            textBlock
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-                .padding(.bottom, 6)
-                .layoutPriority(1)
-                .background(Theme.paper(scheme))
-            if day.illustrationPinyin.isEmpty {
-                Spacer(minLength: 0)
+        Group {
+            if horizontalSizeClass == .regular && verticalSizeClass == .compact {
+                wideDayLayout
             } else {
-                // 只占用文字块和标签栏之间的安全区。整张按比例放进这块，主体不被菜单挡住。
-                GeometryReader { geo in
-                    IllustrationImage(pinyin: day.illustrationPinyin, fits: true)
-                        .frame(width: max(geo.size.width - 16, 0), height: max(geo.size.height - 8, 0))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.bottom, 4)
-                .accessibilityHidden(true)
+                stackedDayLayout
             }
         }
         .foregroundStyle(Theme.ink(scheme))
@@ -187,6 +175,9 @@ struct DayPageView: View {
                 .font(.system(size: 14))
                 .foregroundStyle(Theme.secondary(scheme))
                 .accessibilityIdentifier("day-ganzhi")
+            dutyLine
+            DayNotesPanel(date: day.date, compact: true)
+                .padding(.top, 8)
 
             if day.presentsOwnPlate {
                 plateBlock
@@ -324,6 +315,84 @@ struct DayPageView: View {
             .accessibilityIdentifier("daily-quote")
         }
     }
+
+    private var stackedDayLayout: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            paddedTextBlock
+                .layoutPriority(1)
+            if day.illustrationPinyin.isEmpty {
+                Spacer(minLength: 0)
+            } else {
+                // 只占用文字块和标签栏之间的安全区。整张按比例放进这块，主体不被菜单挡住。
+                GeometryReader { geo in
+                    IllustrationImage(pinyin: day.illustrationPinyin, fits: true)
+                        .frame(width: max(geo.size.width - 16, 0), height: max(geo.size.height - 8, 0))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity)
+                .padding(.bottom, 4)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var paddedTextBlock: some View {
+        textBlock
+            .frame(maxWidth: horizontalSizeClass == .regular ? 720 : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, horizontalSizeClass == .regular ? 36 : 20)
+            .padding(.top, 4)
+            .padding(.bottom, 6)
+            .background(Theme.paper(scheme))
+    }
+
+    /// iPad 横屏：文字在左，插画在右，避免扁长屏幕把图压成一条。
+    private var wideDayLayout: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ScrollView {
+                textBlock
+                    .padding(.horizontal, 28)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+            }
+            .frame(maxWidth: 460)
+            if day.illustrationPinyin.isEmpty {
+                Spacer(minLength: 0)
+            } else {
+                GeometryReader { geo in
+                    IllustrationImage(pinyin: day.illustrationPinyin, fits: true)
+                        .frame(width: max(geo.size.width - 12, 0), height: max(geo.size.height - 12, 0))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .accessibilityHidden(true)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    private var dutyLine: some View {
+        let duty = OfficialHolidays.duty(on: day, region: holidays.resolvedRegion)
+        return Group {
+            if let name = duty.holidayName {
+                Text("法定节假日 · \(name)")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.restInk(scheme))
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("day-holiday-name")
+            } else if case .makeupWorkday = duty {
+                Text("调休补班")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.ink(scheme))
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("day-makeup-work")
+            } else if duty.isRest {
+                Text("休息日")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.restInk(scheme))
+                    .padding(.top, 4)
+            }
+        }
+    }
 }
 
 struct TermDetailScreen: View {
@@ -368,14 +437,26 @@ struct TermDetailContent: View {
     }
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var plateHeight: CGFloat {
+        if horizontalSizeClass == .regular && verticalSizeClass == .compact {
+            return 280
+        }
+        if horizontalSizeClass == .regular {
+            return 440
+        }
+        return 360
+    }
 
     var body: some View {
         let paper = Theme.paper(scheme)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .bottomLeading) {
-                    IllustrationImage(pinyin: platePinyin)
-                        .frame(height: 360)
+                    IllustrationImage(pinyin: platePinyin, fits: horizontalSizeClass == .regular)
+                        .frame(height: plateHeight)
                         .frame(maxWidth: .infinity)
                         .clipped()
                     LinearGradient(
@@ -435,6 +516,8 @@ struct TermDetailContent: View {
                     }
                 }
                 .padding(24)
+                .frame(maxWidth: 720, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .background(paper)

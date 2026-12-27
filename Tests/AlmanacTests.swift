@@ -385,9 +385,11 @@ final class AlmanacTests: XCTestCase {
     func testTheAppAndWidgetStayOnTheLightInterface() throws {
         let app = Bundle(identifier: "app.suishi.calendar") ?? Bundle.main
         XCTAssertEqual(app.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+        XCTAssertEqual(app.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String, "0.2.0")
         let appex = try XCTUnwrap(app.builtInPlugInsURL?.appendingPathComponent("SuishiWidget.appex"))
         let widget = try XCTUnwrap(Bundle(url: appex))
         XCTAssertEqual(widget.object(forInfoDictionaryKey: "UIUserInterfaceStyle") as? String, "Light")
+        XCTAssertEqual(widget.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String, "0.2.0")
     }
 
     func testIllustrationNamesCoverThirtyFiveDropInFiles() {
@@ -576,6 +578,7 @@ final class AlmanacTests: XCTestCase {
 
     func testNoticesNameTheRefusalsAndTheLicenses() {
         XCTAssertTrue(AppCopy.stance.contains("不做宜忌、运势和吉凶判断"))
+        XCTAssertEqual(AppCopy.aiNotice, "本应用插画由人工智能生成。")
         XCTAssertTrue(AppCopy.aiNotice.contains("人工智能生成"))
         XCTAssertTrue(AppCopy.fontAttribution.contains("Open Font License"))
         XCTAssertTrue(AppCopy.fontAttribution.contains("Jieqi Song"))
