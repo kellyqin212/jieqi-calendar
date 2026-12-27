@@ -6,6 +6,7 @@ struct MonthCalendarView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @EnvironmentObject private var notes: NoteLibrary
+    @EnvironmentObject private var holidays: HolidaySettings
     @State private var page: YearMonth?
     @State private var openedDay: CivilDate?
     @State private var selectedDay: CivilDate?
@@ -317,7 +318,7 @@ struct MonthCalendarView: View {
         let day = cell.day
         let isToday = day.date == today
         let isSelected = day.date == focusedDay && cell.inMonth
-        let duty = OfficialHolidays.duty(on: day)
+        let duty = OfficialHolidays.duty(on: day, region: holidays.resolvedRegion)
         let numberColor = dayNumberColor(cell: cell, duty: duty, isToday: isToday)
         _ = notes.revision
         return ZStack(alignment: .topTrailing) {
@@ -393,7 +394,7 @@ struct MonthCalendarView: View {
 
     private var selectedSummary: some View {
         let detail = Almanac.day(year: focusedDay.year, month: focusedDay.month, day: focusedDay.day)
-        let duty = OfficialHolidays.duty(on: detail)
+        let duty = OfficialHolidays.duty(on: detail, region: holidays.resolvedRegion)
         return VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: "\(focusedDay.text)  \(detail.weekdayLabel)")
                 .font(.custom(Theme.serif, size: 16))
@@ -424,12 +425,16 @@ struct MonthCalendarView: View {
             Label("节日", systemImage: "circle.fill")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.cinnabar(scheme))
-            Text("休")
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.restInk(scheme))
-            Text("班")
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.ink(scheme))
+            if holidays.resolvedRegion != .none {
+                Text("休")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.restInk(scheme))
+            }
+            if holidays.resolvedRegion == .mainland || holidays.resolvedRegion == .taiwan {
+                Text("班")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.ink(scheme))
+            }
             Spacer()
         }
         .padding(.top, 4)
@@ -473,7 +478,7 @@ struct MonthCalendarView: View {
         if let marker = day.markerText {
             text += "，\(marker)"
         }
-        let duty = OfficialHolidays.duty(on: day)
+        let duty = OfficialHolidays.duty(on: day, region: holidays.resolvedRegion)
         if let name = duty.holidayName {
             text += "，法定节假日\(name)"
         } else if case .makeupWorkday = duty {

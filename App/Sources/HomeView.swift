@@ -84,6 +84,7 @@ struct DayPageView: View {
     @Environment(\.openQuoteOnLaunch) private var openQuoteOnLaunch
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @EnvironmentObject private var holidays: HolidaySettings
     @State private var activeSheet: DaySheet?
 
     var body: some View {
@@ -375,7 +376,7 @@ struct DayPageView: View {
     }
 
     private var dutyLine: some View {
-        let duty = OfficialHolidays.duty(on: day)
+        let duty = OfficialHolidays.duty(on: day, region: holidays.resolvedRegion)
         return Group {
             if let name = duty.holidayName {
                 Text("法定节假日 · \(name)")
