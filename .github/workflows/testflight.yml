@@ -33,7 +33,7 @@ permissions:
 jobs:
   testflight:
     name: Archive and upload
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       GIT_TERMINAL_PROMPT: "0"
