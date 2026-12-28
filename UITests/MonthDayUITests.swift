@@ -140,9 +140,12 @@ final class MonthDayUITests: XCTestCase {
         app.buttons["month-year-menu"].tap()
         XCTAssertTrue(app.buttons["year-option-2027"].waitForExistence(timeout: 5))
         app.buttons["year-option-2027"].tap()
-        app.buttons["month-month-menu"].tap()
-        XCTAssertTrue(app.buttons["month-option-10"].waitForExistence(timeout: 5))
-        app.buttons["month-option-10"].tap()
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "6月")
+        // 月份菜单高度只露出前几个月，10 月要先滑列表。这里改用下个月按钮翻到十月。
+        for _ in 0..<4 {
+            app.buttons["下个月"].tap()
+        }
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "10月")
 
         let nationalDay = app.buttons["month-day-2027-10-1"]
         XCTAssertTrue(nationalDay.waitForExistence(timeout: 5))
