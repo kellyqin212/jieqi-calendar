@@ -46,6 +46,8 @@
 	</dict>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>素历用本地通知提醒你写下的备注，不会联网。</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>用于在您设定的时间以系统闹钟方式响铃提醒日历备注事项。</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

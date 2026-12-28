@@ -1,11 +1,27 @@
 import Foundation
 
+/// 提醒到点后的送达方式。新建提醒默认走系统闹钟。
+public enum ReminderStyle: String, Equatable, Codable, CaseIterable, Identifiable {
+    case alarm
+    case notification
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .alarm: return "闹钟提醒"
+        case .notification: return "普通通知"
+        }
+    }
+}
+
 /// 用户写在某一天的备注。提醒时刻为空表示只留文字。
 public struct DayNote: Equatable, Identifiable, Codable {
     public var id: UUID
     public var date: CivilDate
     public var text: String
     public var reminderAt: Date?
+    public var reminderStyle: ReminderStyle
     public var createdAt: Date
     public var updatedAt: Date
 
@@ -14,6 +30,7 @@ public struct DayNote: Equatable, Identifiable, Codable {
         date: CivilDate,
         text: String,
         reminderAt: Date? = nil,
+        reminderStyle: ReminderStyle = .alarm,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -21,11 +38,45 @@ public struct DayNote: Equatable, Identifiable, Codable {
         self.date = date
         self.text = text
         self.reminderAt = reminderAt
+        self.reminderStyle = reminderStyle
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
 
     public var hasReminder: Bool { reminderAt != nil }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, date, text, reminderAt, reminderStyle, createdAt, updatedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        date = try container.decode(CivilDate.self, forKey: .date)
+        text = try container.decode(String.self, forKey: .text)
+        reminderAt = try container.decodeIfPresent(Date.self, forKey: .reminderAt)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        if let stored = try container.decodeIfPresent(ReminderStyle.self, forKey: .reminderStyle) {
+            reminderStyle = stored
+        } else if reminderAt != nil {
+            // 旧版备注只有本地通知，缺字段时保持原来的送达方式。
+            reminderStyle = .notification
+        } else {
+            reminderStyle = .alarm
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(date, forKey: .date)
+        try container.encode(text, forKey: .text)
+        try container.encodeIfPresent(reminderAt, forKey: .reminderAt)
+        try container.encode(reminderStyle, forKey: .reminderStyle)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(updatedAt, forKey: .updatedAt)
+    }
 }
 
 /// 本地 JSON 备注库。测试可传入临时文件。

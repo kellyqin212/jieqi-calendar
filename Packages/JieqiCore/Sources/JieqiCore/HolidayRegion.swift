@@ -21,6 +21,14 @@ public enum HolidayRegion: String, Equatable, CaseIterable, Identifiable {
         case .none: return "不显示法定节假日"
         }
     }
+
+    /// 月历顶部按钮用的短名。关掉法定节假日时写成「不显示假日」。
+    public var compactTitle: String {
+        switch self {
+        case .none: return "不显示假日"
+        default: return title
+        }
+    }
 }
 
 /// 「关于」页里保存的选择。默认跟随系统地区。

@@ -67,3 +67,69 @@ jobs:
             echo "Expected marketing version 0.2.0 for the app and the widget." >&2
             exit 1
           fi
+          if ! plutil -extract NSAlarmKitUsageDescription raw -o - "${APP}/Info.plist" | grep -q "系统闹钟"; then
+            echo "Expected NSAlarmKitUsageDescription in the app Info.plist." >&2
+            exit 1
+          fi
+
+  alarmkit-sdk:
+    name: Type-check AlarmKit (Xcode 26)
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          selected="$(python3 -c '
+          import os, re
+          root = "/Applications"
+          chosen = None
+          best = None
+          for name in os.listdir(root):
+              if re.search(r"beta|rc", name, re.I):
+                  continue
+              match = re.fullmatch(r"Xcode_(\d+(?:\.\d+)*)\.app", name)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split("."))
+              if version[0] != 26:
+                  continue
+              if best is None or version > best:
+                  best = version
+                  chosen = os.path.join(root, name)
+          if chosen is None:
+              raise SystemExit("Xcode 26 is not installed on this runner.")
+          print(chosen)
+          ')"
+          sudo xcode-select -s "${selected}"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build with the iOS 26 SDK
+        run: |
+          set -euo pipefail
+          UDID="$(python3 scripts/select-simulator.py)"
+          echo "Simulator ${UDID}"
+          xcodebuild build \
+            -project Suishi.xcodeproj \
+            -scheme Suishi \
+            -destination "platform=iOS Simulator,id=${UDID}" \
+            -destination-timeout 180 \
+            -derivedDataPath build/DerivedData-xcode26 \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
