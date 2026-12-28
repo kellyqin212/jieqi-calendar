@@ -7,6 +7,10 @@
 # open those menus. month-2035-08.png jumps to August 2035 and shows 回到今天.
 # dark-*.png are taken with the simulator in Dark Mode. The app stays on rice paper:
 # 北方小年 2027-01-30, 大雪 2026-12-07, the interval day 2026-12-05, the month, and the widgets.
+# *-cn.png and phone69-*.png use the mainland holiday region. CI simulators default to US,
+# so those shots write suishi.holidayRegionPreference=mainland and launch with zh_CN.
+# ipad-month-cn.png and month-cn.png are February 2027. ipad-month-cn-oct.png is October 2027.
+# phone69-home.png is 2026-06-21. phone69-between.png is 2026-12-25.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,7 +27,9 @@ PHONE="$(python3 scripts/select-simulator.py phone)"
 SE="$(python3 scripts/select-simulator.py se)"
 MAX="$(python3 scripts/select-simulator.py max)"
 IPAD="$(python3 scripts/select-simulator.py ipad)"
-echo "Simulators phone=${PHONE} se=${SE} max=${MAX} ipad=${IPAD}"
+PHONE69="$(python3 scripts/select-simulator.py phone69)"
+IPAD13="$(python3 scripts/select-simulator.py ipad13)"
+echo "Simulators phone=${PHONE} se=${SE} max=${MAX} ipad=${IPAD} phone69=${PHONE69} ipad13=${IPAD13}"
 UDID="${PHONE}"
 
 DERIVED="${ROOT}/build/DerivedData"
@@ -72,6 +78,9 @@ fi
 
 mkdir -p "${ROOT}/screenshots"
 
+# Extra launch arguments for the mainland store shots. Empty for the existing set.
+LAUNCH_LOCALE_ARGS=()
+
 prepare_simulator() {
   local udid="$1"
   xcrun simctl boot "${udid}" || true
@@ -85,6 +94,49 @@ prepare_simulator() {
     --cellularBars 4 \
     --wifiMode active \
     --wifiBars 3 || true
+}
+
+# CI 模拟器地区是美国。商店图要显示中国大陆，所以写 HolidaySettings 的 UserDefaults，
+# 并把系统语言和地区设成简体中文 / zh_CN。不改应用代码。
+apply_mainland_holiday_region() {
+  local udid="$1"
+  xcrun simctl spawn "${udid}" defaults write -g AppleLanguages -array "zh-Hans" || true
+  xcrun simctl spawn "${udid}" defaults write -g AppleLocale -string "zh_CN" || true
+  xcrun simctl spawn "${udid}" defaults write app.suishi.calendar suishi.holidayRegionPreference -string mainland || true
+  local data plist
+  data="$(xcrun simctl get_app_container "${udid}" app.suishi.calendar data)"
+  mkdir -p "${data}/Library/Preferences"
+  plist="${data}/Library/Preferences/app.suishi.calendar.plist"
+  python3 - "${plist}" <<'PY'
+import os
+import plistlib
+import sys
+
+path = sys.argv[1]
+payload = {}
+if os.path.exists(path):
+    with open(path, "rb") as handle:
+        payload = plistlib.load(handle)
+payload["suishi.holidayRegionPreference"] = "mainland"
+with open(path, "wb") as handle:
+    plistlib.dump(payload, handle)
+PY
+  LAUNCH_LOCALE_ARGS=(-AppleLocale zh_CN -AppleLanguages "(zh-Hans)")
+  echo "Mainland holiday region ready on ${udid}"
+}
+
+assert_shot_size() {
+  local file="$1"
+  local width="$2"
+  local height="$3"
+  local got_w got_h
+  got_w="$(sips -g pixelWidth "${file}" | awk '/pixelWidth/{print $2}')"
+  got_h="$(sips -g pixelHeight "${file}" | awk '/pixelHeight/{print $2}')"
+  if [ "${got_w}" != "${width}" ] || [ "${got_h}" != "${height}" ]; then
+    echo "${file} is ${got_w}x${got_h}, expected ${width}x${height}" >&2
+    exit 1
+  fi
+  echo "Size ${file} ${got_w}x${got_h}"
 }
 
 write_shot() {
@@ -126,6 +178,9 @@ launch_and_shot() {
   if [ -n "${scroll_about}" ]; then
     args+=(-scroll-about-end)
   fi
+  if [ "${#LAUNCH_LOCALE_ARGS[@]}" -gt 0 ]; then
+    args+=("${LAUNCH_LOCALE_ARGS[@]}")
+  fi
   xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
   if ! xcrun simctl launch "${udid}" app.suishi.calendar "${args[@]}"; then
     echo "Failed to launch ${screen}" >&2
@@ -142,8 +197,12 @@ launch_tabs() {
   local output="$2"
   local pause="$3"
   local date="$4"
+  local -a args=(-fixed-date "${date}")
+  if [ "${#LAUNCH_LOCALE_ARGS[@]}" -gt 0 ]; then
+    args+=("${LAUNCH_LOCALE_ARGS[@]}")
+  fi
   xcrun simctl terminate "${udid}" app.suishi.calendar >/dev/null 2>&1 || true
-  if ! xcrun simctl launch "${udid}" app.suishi.calendar -fixed-date "${date}"; then
+  if ! xcrun simctl launch "${udid}" app.suishi.calendar "${args[@]}"; then
     echo "Failed to launch tabs ${date}" >&2
     xcrun simctl spawn "${udid}" log show --last 2m --style compact | tail -n 100 || true
     exit 1
@@ -217,6 +276,26 @@ launch_and_shot "${IPAD}" about "${ROOT}/screenshots/ipad-about.png" 8 2026-06-2
 launch_tabs "${IPAD}" "${ROOT}/screenshots/ipad-between.png" 8 2026-12-25
 xcrun simctl shutdown "${IPAD}" || true
 
+# 中国大陆商店图。现有截图已经拍完，再改地区，避免把 month.png 等旧图换成大陆假日。
+prepare_simulator "${IPAD13}"
+apply_mainland_holiday_region "${IPAD13}"
+launch_and_shot "${IPAD13}" month "${ROOT}/screenshots/ipad-month-cn.png" 8 2027-02-06
+launch_and_shot "${IPAD13}" month "${ROOT}/screenshots/ipad-month-cn-oct.png" 8 2027-10-01
+xcrun simctl shutdown "${IPAD13}" || true
+
+prepare_simulator "${PHONE69}"
+apply_mainland_holiday_region "${PHONE69}"
+launch_and_shot "${PHONE69}" month "${ROOT}/screenshots/month-cn.png" 8 2027-02-06
+launch_tabs "${PHONE69}" "${ROOT}/screenshots/phone69-home.png" 12 2026-06-21
+launch_tabs "${PHONE69}" "${ROOT}/screenshots/phone69-between.png" 8 2026-12-25
+xcrun simctl shutdown "${PHONE69}" || true
+
+assert_shot_size "${ROOT}/screenshots/ipad-month-cn.png" 2064 2752
+assert_shot_size "${ROOT}/screenshots/ipad-month-cn-oct.png" 2064 2752
+assert_shot_size "${ROOT}/screenshots/month-cn.png" 1320 2868
+assert_shot_size "${ROOT}/screenshots/phone69-home.png" 1320 2868
+assert_shot_size "${ROOT}/screenshots/phone69-between.png" 1320 2868
+
 required=(
   home term festival month about about-bottom widgets dongzhi between
   chuxi widgets-chuxi se-chuxi
@@ -226,6 +305,7 @@ required=(
   interval-shuo interval-shangxian interval-wang interval-xiaxian interval-quote
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
   ipad-home ipad-month ipad-about ipad-between
+  ipad-month-cn ipad-month-cn-oct month-cn phone69-home phone69-between
 )
 for prefix in phone se max; do
   for page in beifangxiaonian yushui yuanxiao dongzhi between; do

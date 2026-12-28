@@ -12,7 +12,7 @@ jobs:
   screenshots:
     name: Simulator screenshots
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -87,4 +87,9 @@ jobs:
             screenshots/ipad-month.png
             screenshots/ipad-about.png
             screenshots/ipad-between.png
+            screenshots/ipad-month-cn.png
+            screenshots/ipad-month-cn-oct.png
+            screenshots/month-cn.png
+            screenshots/phone69-home.png
+            screenshots/phone69-between.png
           if-no-files-found: error

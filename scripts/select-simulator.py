@@ -11,6 +11,8 @@ groups = {
     "phone": ["iPhone 16", "iPhone 15", "iPhone 14", "iPhone 17"],
     "se": ["iPhone SE (3rd generation)", "iPhone SE (2nd generation)", "iPhone 16e"],
     "max": ["iPhone 16 Pro Max", "iPhone 15 Pro Max", "iPhone 14 Pro Max", "iPhone 17 Pro Max"],
+    # 6.9 英寸，截图像素 1320×2868。不要落到 15 Pro Max 这类 6.7 英寸机型。
+    "phone69": ["iPhone 16 Pro Max", "iPhone 17 Pro Max"],
     "ipad": [
         "iPad Pro 13-inch (M4)",
         "iPad Pro 11-inch (M4)",
@@ -19,9 +21,16 @@ groups = {
         "iPad (10th generation)",
         "iPad Pro (12.9-inch) (6th generation)",
     ],
+    # 13 英寸，截图像素 2064×2752。
+    "ipad13": [
+        "iPad Pro 13-inch (M4)",
+        "iPad Air 13-inch (M3)",
+        "iPad Air 13-inch (M2)",
+        "iPad Pro 13-inch (M5)",
+    ],
 }
 preferred = groups.get(kind, groups["phone"])
-prefix = "iPad" if kind == "ipad" else "iPhone"
+prefix = "iPad" if kind in ("ipad", "ipad13") else "iPhone"
 
 raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
 data = json.loads(raw)
