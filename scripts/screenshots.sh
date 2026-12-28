@@ -11,6 +11,8 @@
 # so those shots write suishi.holidayRegionPreference=mainland and launch with zh_CN.
 # ipad-month-cn.png and month-cn.png are February 2027. ipad-month-cn-oct.png is October 2027.
 # phone69-home.png is 2026-06-21. phone69-between.png is 2026-12-25.
+# phone69-lichun.png and ipad-lichun.png are 2026-02-04 立春.
+# phone69-chuxi.png and ipad-chuxi.png are 2026-02-16 除夕.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -281,6 +283,8 @@ prepare_simulator "${IPAD13}"
 apply_mainland_holiday_region "${IPAD13}"
 launch_and_shot "${IPAD13}" month "${ROOT}/screenshots/ipad-month-cn.png" 8 2027-02-06
 launch_and_shot "${IPAD13}" month "${ROOT}/screenshots/ipad-month-cn-oct.png" 8 2027-10-01
+launch_tabs "${IPAD13}" "${ROOT}/screenshots/ipad-lichun.png" 12 2026-02-04
+launch_tabs "${IPAD13}" "${ROOT}/screenshots/ipad-chuxi.png" 8 2026-02-16
 xcrun simctl shutdown "${IPAD13}" || true
 
 prepare_simulator "${PHONE69}"
@@ -288,6 +292,8 @@ apply_mainland_holiday_region "${PHONE69}"
 launch_and_shot "${PHONE69}" month "${ROOT}/screenshots/month-cn.png" 8 2027-02-06
 launch_tabs "${PHONE69}" "${ROOT}/screenshots/phone69-home.png" 12 2026-06-21
 launch_tabs "${PHONE69}" "${ROOT}/screenshots/phone69-between.png" 8 2026-12-25
+launch_tabs "${PHONE69}" "${ROOT}/screenshots/phone69-lichun.png" 12 2026-02-04
+launch_tabs "${PHONE69}" "${ROOT}/screenshots/phone69-chuxi.png" 8 2026-02-16
 xcrun simctl shutdown "${PHONE69}" || true
 
 assert_shot_size "${ROOT}/screenshots/ipad-month-cn.png" 2064 2752
@@ -295,6 +301,10 @@ assert_shot_size "${ROOT}/screenshots/ipad-month-cn-oct.png" 2064 2752
 assert_shot_size "${ROOT}/screenshots/month-cn.png" 1320 2868
 assert_shot_size "${ROOT}/screenshots/phone69-home.png" 1320 2868
 assert_shot_size "${ROOT}/screenshots/phone69-between.png" 1320 2868
+assert_shot_size "${ROOT}/screenshots/phone69-lichun.png" 1320 2868
+assert_shot_size "${ROOT}/screenshots/phone69-chuxi.png" 1320 2868
+assert_shot_size "${ROOT}/screenshots/ipad-lichun.png" 2064 2752
+assert_shot_size "${ROOT}/screenshots/ipad-chuxi.png" 2064 2752
 
 required=(
   home term festival month about about-bottom widgets dongzhi between
@@ -306,6 +316,7 @@ required=(
   dark-beifangxiaonian dark-daxue dark-between dark-month dark-widgets
   ipad-home ipad-month ipad-about ipad-between
   ipad-month-cn ipad-month-cn-oct month-cn phone69-home phone69-between
+  phone69-lichun phone69-chuxi ipad-lichun ipad-chuxi
 )
 for prefix in phone se max; do
   for page in beifangxiaonian yushui yuanxiao dongzhi between; do

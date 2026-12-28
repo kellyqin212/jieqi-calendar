@@ -92,4 +92,8 @@ jobs:
             screenshots/month-cn.png
             screenshots/phone69-home.png
             screenshots/phone69-between.png
+            screenshots/phone69-lichun.png
+            screenshots/phone69-chuxi.png
+            screenshots/ipad-lichun.png
+            screenshots/ipad-chuxi.png
           if-no-files-found: error
