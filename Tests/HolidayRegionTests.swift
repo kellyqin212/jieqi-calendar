@@ -112,6 +112,46 @@ final class HolidayRegionTests: XCTestCase {
         XCTAssertTrue(OfficialHolidays.yearPlan(2027, region: .singapore)?.makeupWorkdays.isEmpty ?? false)
     }
 
+    func testCompactRegionTitlesMatchTheMonthSwitcher() {
+        XCTAssertEqual(HolidayRegion.mainland.compactTitle, "中国大陆")
+        XCTAssertEqual(HolidayRegion.hongKong.compactTitle, "中国香港")
+        XCTAssertEqual(HolidayRegion.taiwan.compactTitle, "中国台湾")
+        XCTAssertEqual(HolidayRegion.unitedStates.compactTitle, "美国")
+        XCTAssertEqual(HolidayRegion.singapore.compactTitle, "新加坡")
+        XCTAssertEqual(HolidayRegion.none.compactTitle, "不显示假日")
+        XCTAssertEqual(HolidayRegion.none.title, "不显示法定节假日")
+        XCTAssertEqual(HolidayRegionPreference.automatic.title, "自动（跟随系统）")
+    }
+
+    func testMainland2027DoesNotPickUpChristmasFromOtherRegions() {
+        let christmas = Almanac.day(year: 2027, month: 12, day: 25)
+        XCTAssertEqual(christmas.weekday, 7)
+        XCTAssertEqual(OfficialHolidays.duty(on: christmas, region: .mainland), .restDay)
+        XCTAssertNil(OfficialHolidays.duty(on: christmas, region: .mainland).holidayName)
+        XCTAssertNil(OfficialHolidays.duty(on: christmas, region: .mainland).badge)
+        XCTAssertEqual(OfficialHolidays.duty(on: christmas, region: .unitedStates).holidayName, "圣诞节")
+        XCTAssertEqual(OfficialHolidays.duty(on: christmas, region: .hongKong).holidayName, "圣诞节")
+        XCTAssertEqual(OfficialHolidays.duty(on: christmas, region: .singapore).holidayName, "圣诞节")
+
+        XCTAssertEqual(OfficialHolidays.yearPlan(2027, region: .mainland)?.document, "国办发明电〔2026〕10号")
+        XCTAssertEqual(
+            OfficialHolidays.duty(on: Almanac.day(year: 2027, month: 1, day: 1), region: .mainland).holidayName,
+            "元旦"
+        )
+        XCTAssertEqual(
+            OfficialHolidays.duty(on: Almanac.day(year: 2027, month: 2, day: 5), region: .mainland).holidayName,
+            "春节"
+        )
+        XCTAssertEqual(
+            OfficialHolidays.duty(on: Almanac.day(year: 2027, month: 1, day: 31), region: .mainland),
+            .makeupWorkday
+        )
+        XCTAssertEqual(
+            OfficialHolidays.duty(on: Almanac.day(year: 2027, month: 10, day: 9), region: .mainland),
+            .makeupWorkday
+        )
+    }
+
     func testHiddenRegionNeverMarksOfficialBadges() {
         let spring = Almanac.day(year: 2026, month: 2, day: 17)
         XCTAssertEqual(OfficialHolidays.duty(on: spring, region: .mainland).badge, "休")

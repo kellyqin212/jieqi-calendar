@@ -109,6 +109,99 @@ final class MonthDayUITests: XCTestCase {
         XCTAssertFalse(app.buttons["month-back-to-today"].exists)
     }
 
+    func testMonthHolidayRegionMenuSwitchesTheResolvedRegion() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fixed-date", "2026-06-21"]
+        launch(app)
+        let monthTab = app.tabBars.buttons["月历"]
+        if !monthTab.waitForExistence(timeout: 8) {
+            launch(app)
+        }
+        XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
+        monthTab.tap()
+
+        let regionMenu = app.buttons["month-holiday-region-menu"]
+        XCTAssertTrue(regionMenu.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["month-year-menu"].exists)
+        XCTAssertTrue(app.buttons["month-day-2026-6-21"].exists)
+
+        regionMenu.tap()
+        let mainland = app.buttons["month-holiday-region-mainland"]
+        let automatic = app.buttons["month-holiday-region-automatic"]
+        XCTAssertTrue(automatic.waitForExistence(timeout: 5) || app.buttons["自动（跟随系统 · 当前：中国大陆）"].waitForExistence(timeout: 2))
+        if mainland.waitForExistence(timeout: 3) {
+            mainland.tap()
+        } else {
+            app.buttons["中国大陆"].tap()
+        }
+        XCTAssertTrue(regionMenu.waitForExistence(timeout: 5))
+        XCTAssertTrue(regionMenu.label.contains("中国大陆"))
+
+        app.buttons["month-year-menu"].tap()
+        XCTAssertTrue(app.buttons["year-option-2027"].waitForExistence(timeout: 5))
+        app.buttons["year-option-2027"].tap()
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "6月")
+        // 月份菜单高度只露出前几个月，10 月要先滑列表。这里改用下个月按钮翻到十月。
+        for _ in 0..<4 {
+            app.buttons["下个月"].tap()
+        }
+        XCTAssertEqual(app.buttons["month-month-menu"].label, "10月")
+
+        let nationalDay = app.buttons["month-day-2027-10-1"]
+        XCTAssertTrue(nationalDay.waitForExistence(timeout: 5))
+        XCTAssertTrue(nationalDay.label.contains("法定节假日国庆节"))
+        XCTAssertFalse(nationalDay.label.contains("圣诞节"))
+        nationalDay.tap()
+        XCTAssertTrue(app.staticTexts["法定节假日 · 国庆节"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["圣诞节"].exists)
+        app.buttons["返回月历"].tap()
+
+        regionMenu.tap()
+        if app.buttons["month-holiday-region-hidden"].waitForExistence(timeout: 3) {
+            app.buttons["month-holiday-region-hidden"].tap()
+        } else {
+            app.buttons["不显示法定节假日"].tap()
+        }
+        XCTAssertTrue(regionMenu.label.contains("不显示假日"))
+
+        regionMenu.tap()
+        if app.buttons["month-holiday-region-automatic"].waitForExistence(timeout: 3) {
+            app.buttons["month-holiday-region-automatic"].tap()
+        } else {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "自动（跟随系统")).firstMatch.tap()
+        }
+    }
+
+    func testNoteEditorOffersAlarmAndNotificationReminderStyles() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fixed-date", "2026-06-21"]
+        launch(app)
+        let monthTab = app.tabBars.buttons["月历"]
+        if !monthTab.waitForExistence(timeout: 8) {
+            launch(app)
+        }
+        XCTAssertTrue(monthTab.waitForExistence(timeout: 10))
+        monthTab.tap()
+
+        let add = app.buttons["note-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        let toggle = app.switches["note-reminder-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        toggle.tap()
+        XCTAssertTrue(app.buttons["闹钟提醒"].waitForExistence(timeout: 5) || app.segmentedControls["note-reminder-style"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["普通通知"].exists || app.segmentedControls.buttons["普通通知"].exists)
+        let alarmNote = app.staticTexts["note-reminder-alarm-note"]
+        XCTAssertTrue(
+            alarmNote.waitForExistence(timeout: 5)
+                || app.staticTexts["到点后以系统闹钟响铃，静音或专注模式下也能提醒"].waitForExistence(timeout: 2)
+                || app.staticTexts["当前系统版本不支持系统闹钟，将改用高优先级时效性通知"].waitForExistence(timeout: 2)
+        )
+        app.buttons["普通通知"].tap()
+        XCTAssertFalse(app.staticTexts["note-reminder-alarm-note"].exists)
+        app.buttons["取消"].tap()
+    }
+
     func testTappingAnAdjacentMonthDaySwitchesTheMonth() {
         let app = XCUIApplication()
         app.launchArguments = ["-fixed-date", "2026-06-21"]

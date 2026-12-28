@@ -87,28 +87,28 @@ struct DayNotesPanel: View {
                     .multilineTextAlignment(.leading)
                     .lineLimit(compact ? 2 : 4)
                 if let reminder = note.reminderAt {
-                    Text(reminderLabel(reminder))
+                    Text(reminderLabel(reminder, style: note.reminderStyle))
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondary(scheme))
                 }
             }
             Spacer(minLength: 0)
             if note.hasReminder {
-                Image(systemName: "bell")
+                Image(systemName: note.reminderStyle == .alarm ? "alarm" : "bell")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.cinnabar(scheme))
-                    .accessibilityLabel("有提醒")
+                    .accessibilityLabel(note.reminderStyle == .alarm ? "有闹钟提醒" : "有通知提醒")
             }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
     }
 
-    private func reminderLabel(_ date: Date) -> String {
+    private func reminderLabel(_ date: Date, style: ReminderStyle) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日 HH:mm 提醒"
-        return formatter.string(from: date)
+        formatter.dateFormat = "M月d日 HH:mm"
+        return "\(formatter.string(from: date)) \(style.title)"
     }
 }
 
@@ -129,6 +129,7 @@ struct NoteEditorSheet: View {
     @State private var text: String
     @State private var wantsReminder: Bool
     @State private var reminderAt: Date
+    @State private var reminderStyle: ReminderStyle
     @State private var saving = false
 
     init(item: NoteEditorItem) {
@@ -136,6 +137,7 @@ struct NoteEditorSheet: View {
         let existing = item.existing
         _text = State(initialValue: existing?.text ?? "")
         _wantsReminder = State(initialValue: existing?.hasReminder ?? false)
+        _reminderStyle = State(initialValue: existing?.reminderStyle ?? .alarm)
         let fallback = Calendar.current.date(
             bySettingHour: 9,
             minute: 0,
@@ -170,6 +172,7 @@ struct NoteEditorSheet: View {
                         )
                         .datePickerStyle(.compact)
                         .accessibilityIdentifier("note-reminder-picker")
+                        reminderStylePicker
                     }
                     if item.existing != nil {
                         Button("删除这条备注", role: .destructive) {
@@ -205,9 +208,38 @@ struct NoteEditorSheet: View {
             }
         }
         .preferredColorScheme(.light)
-        .presentationDetents(horizontalSizeClass == .regular ? [.large] : [.medium, .large])
+        .presentationDetents(horizontalSizeClass == .regular || wantsReminder ? [.large] : [.medium, .large])
         .presentationBackground(Theme.paperLight)
         .presentationDragIndicator(.visible)
+        .task {
+            await notes.refreshAlarmAuthorization()
+        }
+    }
+
+    private var reminderStylePicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("提醒方式", selection: $reminderStyle) {
+                ForEach(ReminderStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("note-reminder-style")
+            if reminderStyle == .alarm {
+                Text(AlarmReminderSupport.editorExplanation)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.secondary(scheme))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("note-reminder-alarm-note")
+                if notes.alarmDenied, AlarmReminderSupport.isSupported {
+                    Text(AlarmReminderSupport.deniedFallbackHint)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.cinnabar(scheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("note-reminder-alarm-denied")
+                }
+            }
+        }
     }
 
     private func save() async {
@@ -218,6 +250,7 @@ struct NoteEditorSheet: View {
         next.text = trimmed
         next.date = item.date
         next.reminderAt = wantsReminder ? reminderAt : nil
+        next.reminderStyle = reminderStyle
         await notes.save(next, wantsReminder: wantsReminder)
         saving = false
         dismiss()

@@ -40,6 +40,63 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertEqual(notes[0].text, "夏至后去看荷花")
         XCTAssertEqual(notes[0].reminderAt?.timeIntervalSince1970 ?? 0, reminder.timeIntervalSince1970, accuracy: 1)
         XCTAssertTrue(notes[0].hasReminder)
+        XCTAssertEqual(notes[0].reminderStyle, .alarm)
+    }
+
+    func testNewReminderDefaultsToAlarmAndPersistsTheChosenStyle() {
+        let store = NoteStore(fileURL: fileURL)
+        let date = CivilDate(year: 2026, month: 6, day: 21)
+        let reminder = Date(timeIntervalSince1970: 1_782_000_000)
+        let created = store.upsert(DayNote(date: date, text: "夏至", reminderAt: reminder))
+        XCTAssertEqual(created.reminderStyle, .alarm)
+
+        var edited = created
+        edited.reminderStyle = .notification
+        store.upsert(edited)
+
+        let reloaded = NoteStore(fileURL: fileURL)
+        XCTAssertEqual(reloaded.note(id: created.id)?.reminderStyle, .notification)
+        XCTAssertEqual(ReminderStyle.alarm.title, "闹钟提醒")
+        XCTAssertEqual(ReminderStyle.notification.title, "普通通知")
+    }
+
+    func testLegacyJSONWithoutReminderStyleKeepsNotificationReminders() throws {
+        let reminder = Date(timeIntervalSince1970: 1_782_000_000)
+        let created = Date(timeIntervalSince1970: 1_780_000_000)
+        let formatter = ISO8601DateFormatter()
+        let payload = """
+        {
+          "notes": [
+            {
+              "id": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+              "date": { "year": 2026, "month": 6, "day": 21 },
+              "text": "旧版备注",
+              "reminderAt": "\(formatter.string(from: reminder))",
+              "createdAt": "\(formatter.string(from: created))",
+              "updatedAt": "\(formatter.string(from: created))"
+            },
+            {
+              "id": "FFFFFFFF-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+              "date": { "year": 2026, "month": 6, "day": 22 },
+              "text": "只留文字",
+              "createdAt": "\(formatter.string(from: created))",
+              "updatedAt": "\(formatter.string(from: created))"
+            }
+          ]
+        }
+        """
+        try payload.data(using: .utf8)?.write(to: fileURL)
+        let store = NoteStore(fileURL: fileURL)
+        let reminded = store.notes(on: CivilDate(year: 2026, month: 6, day: 21))
+        XCTAssertEqual(reminded.count, 1)
+        XCTAssertEqual(reminded[0].text, "旧版备注")
+        XCTAssertEqual(reminded[0].reminderStyle, .notification)
+        XCTAssertTrue(reminded[0].hasReminder)
+
+        let plain = store.notes(on: CivilDate(year: 2026, month: 6, day: 22))
+        XCTAssertEqual(plain.count, 1)
+        XCTAssertEqual(plain[0].reminderStyle, .alarm)
+        XCTAssertFalse(plain[0].hasReminder)
     }
 
     func testADayCanKeepSeveralNotesAndDeleteOne() {

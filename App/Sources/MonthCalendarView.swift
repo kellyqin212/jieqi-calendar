@@ -136,8 +136,55 @@ struct MonthCalendarView: View {
                 .foregroundStyle(Theme.cinnabar(scheme))
                 .accessibilityIdentifier("month-back-to-today")
             }
+            holidayRegionMenu
         }
         .foregroundStyle(Theme.ink(scheme))
+    }
+
+    private var holidayRegionMenu: some View {
+        Menu {
+            ForEach(HolidayRegionPreference.allCases) { option in
+                Button {
+                    holidays.preference = option
+                } label: {
+                    if holidays.preference == option {
+                        Label(holidayMenuTitle(for: option), systemImage: "checkmark")
+                    } else {
+                        Text(holidayMenuTitle(for: option))
+                    }
+                }
+                .accessibilityIdentifier("month-holiday-region-\(option.rawValue)")
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text("法定节假日")
+                    .foregroundStyle(Theme.secondary(scheme))
+                Text(holidays.resolvedRegion.compactTitle)
+                    .foregroundStyle(Theme.ink(scheme))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.secondary(scheme))
+                    .accessibilityHidden(true)
+            }
+            .font(.system(size: horizontalSizeClass == .regular ? 15 : 13))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Theme.card(scheme))
+            .clipShape(Capsule())
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("month-holiday-region-menu")
+        .accessibilityLabel("法定节假日地区，当前\(holidays.resolvedRegion.compactTitle)")
+        .accessibilityHint("选择法定节假日地区")
+        .padding(.top, 4)
+    }
+
+    private func holidayMenuTitle(for option: HolidayRegionPreference) -> String {
+        if option == .automatic {
+            return "自动（跟随系统 · 当前：\(holidays.systemRegionTitle)）"
+        }
+        return option.title
     }
 
     private var yearControl: some View {
