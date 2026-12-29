@@ -13,6 +13,7 @@
 # phone69-home.png is 2026-06-21. phone69-between.png is 2026-12-25.
 # phone69-lichun.png and ipad-lichun.png are 2026-02-04 立春.
 # phone69-chuxi.png and ipad-chuxi.png are 2026-02-16 除夕.
+# phone69-between.png and ipad-between.png are 2026-12-25, 冬至后第 3 天, 农历冬月十七.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -285,6 +286,7 @@ launch_and_shot "${IPAD13}" month "${ROOT}/screenshots/ipad-month-cn.png" 8 2027
 launch_and_shot "${IPAD13}" month "${ROOT}/screenshots/ipad-month-cn-oct.png" 8 2027-10-01
 launch_tabs "${IPAD13}" "${ROOT}/screenshots/ipad-lichun.png" 12 2026-02-04
 launch_tabs "${IPAD13}" "${ROOT}/screenshots/ipad-chuxi.png" 8 2026-02-16
+launch_tabs "${IPAD13}" "${ROOT}/screenshots/ipad-between.png" 8 2026-12-25
 xcrun simctl shutdown "${IPAD13}" || true
 
 prepare_simulator "${PHONE69}"
@@ -305,6 +307,7 @@ assert_shot_size "${ROOT}/screenshots/phone69-lichun.png" 1320 2868
 assert_shot_size "${ROOT}/screenshots/phone69-chuxi.png" 1320 2868
 assert_shot_size "${ROOT}/screenshots/ipad-lichun.png" 2064 2752
 assert_shot_size "${ROOT}/screenshots/ipad-chuxi.png" 2064 2752
+assert_shot_size "${ROOT}/screenshots/ipad-between.png" 2064 2752
 
 required=(
   home term festival month about about-bottom widgets dongzhi between
