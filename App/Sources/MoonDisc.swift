@@ -1,4 +1,5 @@
 import SwiftUI
+import JieqiCore
 
 /// 水墨淡彩的月轮。亮面在右是渐盈，在左是渐亏，不做成照片。
 struct MoonDisc: View {
@@ -35,9 +36,8 @@ struct MoonDisc: View {
 
     /// 初一附近几乎全暗，十五前后接近全亮。
     private func litPath(center: CGPoint, radius: CGFloat, lunarDay: Int) -> Path {
-        let phase = Double(max(lunarDay, 1) - 1) / 29.530588
-        let waxing = phase < 0.5
-        let cosine = cos(phase * 2 * Double.pi)
+        let waxing = MoonDiscGeometry.isWaxing(lunarDay: lunarDay)
+        let cosine = MoonDiscGeometry.terminatorOffset(lunarDay: lunarDay)
         var path = Path()
         let steps = 48
         func point(theta: Double, xRadius: CGFloat) -> CGPoint {
@@ -64,7 +64,7 @@ struct MoonDisc: View {
             }
             for index in stride(from: steps, through: 0, by: -1) {
                 let theta = -.pi / 2 - Double.pi * Double(index) / Double(steps)
-                path.addLine(to: point(theta: theta, xRadius: CGFloat(-cosine) * radius))
+                path.addLine(to: point(theta: theta, xRadius: CGFloat(cosine) * radius))
             }
         }
         path.closeSubpath()
