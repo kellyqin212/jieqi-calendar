@@ -29,7 +29,7 @@ public enum MoonDiscGeometry {
     /// 亮面所在的一侧。接近望或朔时两侧几乎一样，返回 `nil`。
     public static func litSide(lunarDay: Int) -> LitSide? {
         let fraction = illuminatedFraction(lunarDay: lunarDay)
-        if fraction < 0.02 || fraction > 0.98 {
+        if fraction <= 0.001 || fraction >= 0.999 {
             return nil
         }
         return isWaxing(lunarDay: lunarDay) ? .right : .left
